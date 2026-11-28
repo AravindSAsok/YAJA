@@ -163,7 +163,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def json_response(self, code, value):
-        self.headers(code)
+        self.send_headers(code)
         self.wfile.write(json.dumps(value).encode("utf-8"))
 
     def authorized(self):
