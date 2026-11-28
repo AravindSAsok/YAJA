@@ -1,10 +1,10 @@
 # YAJA Project Knowledge
 
-> Audit target: AravindSAsok/YAJA, branch main, tree commit d3ce77c8d09602dc1a9e0ed6e07174e6c5d6424a. This is an incremental audit, not a claim that the whole repository has been read. Findings use FACT for directly observed code, INFERENCE for reasoned conclusions, and [UNVERIFIED] for gaps. Source code has not been changed.
+> Audit target: AravindSAsok/YAJA, source snapshot on `main` at tree commit `d3ce77c8d09602dc1a9e0ed6e07174e6c5d6424a`. All 25 files present in that source snapshot were inspected. The PR branch adds three documentation files (`AGENTS.md`, `docs/PROJECT_KNOWLEDGE.md`, `docs/CHANGELOG.md`); the updated branch-wide literal search covers all 28 tracked files. Findings use FACT for directly observed source, INFERENCE for reasoned conclusions, and [UNVERIFIED] for gaps. Application source code has not been changed.
 
 ## 1. Inventory and coverage
 
-GitHub recursive tree response: truncated=false. 25 tracked files, no binary/image/build-output/dependency-folder entries. No lockfiles appeared; dependency versions are [UNVERIFIED] pending dependency-file inspection (no dependency manifest appeared in the tree).
+GitHub recursive tree response: truncated=false. 25 tracked source-snapshot files, no binary/image/build-output/dependency-folder entries. No lockfiles or dependency manifests appeared in the source-snapshot tree; dependency versions remain [UNVERIFIED].
 
 | # | Tracked path | Status | Batch |
 |---:|---|---|---|
@@ -19,8 +19,8 @@ GitHub recursive tree response: truncated=false. 25 tracked files, no binary/ima
 | 9 | agent/rank.py | READ | 2 |
 | 10 | agent/tracker.py | READ | 2 |
 | 11 | config.example.json | READ | 1 |
-| 12 | demo/sample_backlog.jsonl | TODO | 3 |
-| 13 | demo/sample_resume.md | TODO | 3 |
+| 12 | demo/sample_backlog.jsonl | READ | 4 |
+| 13 | demo/sample_resume.md | READ | 4 |
 | 14 | pi/companies.json | READ | 3 |
 | 15 | pi/digger.py | READ | 3 |
 | 16 | pi/digger_seed.txt | READ | 3 |
@@ -34,7 +34,7 @@ GitHub recursive tree response: truncated=false. 25 tracked files, no binary/ima
 | 24 | supervisor/supervisor.py | READ | 1 |
 | 25 | tests/test_pipeline.py | READ | 4 |
 
-**Batch plan:** Batch 1 (10 files: config, entrypoint, supervisor prompt, package initializers, first core utilities) complete. Batch 2 (5 files: README and remaining agent modules) complete. Batch 3 (7 Pi-side modules/data files) complete. Batch 4 (3 files: demo fixtures and test suite) complete. All 25 tracked files have now been inspected. This order keeps config/entrypoints ahead of core, Pi data, and tests.
+**Batch plan:** Batch 1 (10 files: config, entrypoint, supervisor prompt, package initializers, first core utilities) complete. Batch 2 (5 files: README and remaining agent modules) complete. Batch 3 (7 Pi-side modules/data files) complete. Batch 4 (3 files: demo fixtures and test suite) complete. All 25 source-snapshot files have now been inspected. This order keeps config/entrypoints ahead of core, Pi data, and tests.
 
 ## 2. Batch 1 findings
 
@@ -421,7 +421,7 @@ flowchart TD
 4. Are cron/Task Scheduler definitions maintained outside this repository? Can they be added or documented?
 5. Is the intended audience still student/intern/new-grad only, or is YAJA being adapted for experienced roles?
 6. Are duplicate company-name entries intentional (e.g. multiple ATS sites), and should company names be normalized/uniqueness-checked?
-7. Should the demo sample backlog's trailing blank line be retained, or should the parser be robust to blank JSONL lines?
+7. [RESOLVED DURING STATIC REVIEW] The demo backlog ends with a newline, not an extra blank JSON record; the supervisor parser also skips whitespace-only lines.
 8. Which Claude CLI permission flags/version are expected in production?
 9. Should malformed provider/model output be treated as recoverable and retried, or surfaced as an operator-visible error?
 10. What is the intended source of truth for company board configuration when digger and Pi agent both mutate companies.json?
@@ -432,3 +432,266 @@ flowchart TD
 - No source files were changed. Only documentation files were created/updated on the documentation branch.
 - No local clone/runtime environment was available in this audit; tests and live integrations were not run.
 - Confidence: high for static module responsibilities, data formats and the three identifier defects; medium for cross-file end-to-end behavior inferred from static call paths; low/unverified for runtime, deployment, external service compatibility and non-repository integrations.
+
+
+## 11. Corrected coverage matrix — all 25 source-snapshot files
+
+Each of the 25 files from the audited `main` snapshot appears exactly once below. Confidence is confidence in the static description of that file, not confidence that its external integrations work at runtime.
+
+| # | File | Area (exactly one) | Confidence | One-line reason |
+|---:|---|---|---|---|
+| 1 | `.env.example` | Configuration & operations | High | Entire short template inspected and provider variables cross-checked against `pi/llm.py`. |
+| 2 | `.gitignore` | Configuration & operations | High | Entire ignore list inspected; its credential/runtime patterns are directly visible. |
+| 3 | `README.md` | Configuration & operations | High | Entire original README inspected and operational claims cross-checked against source; cron installation itself remains unverified. |
+| 4 | `config.example.json` | Configuration & operations | High | Complete JSON template inspected and keys cross-referenced with supervisor reads. |
+| 5 | `run_supervisor.cmd` | Configuration & operations | High | Four-line launcher inspected; exact command and redirection are explicit. |
+| 6 | `agent/__init__.py` | Agent/domain logic | High | Empty package initializer; no hidden behavior or exports. |
+| 7 | `agent/eligibility.py` | Agent/domain logic | High | Entire 48-line deterministic eligibility implementation inspected. |
+| 8 | `agent/excerpt.py` | Agent/domain logic | High | Entire 36-line excerpt algorithm inspected; quality outside its heuristic is not assumed. |
+| 9 | `agent/notify.py` | Agent/domain logic | High | Entire HTTP publish/poll implementation inspected; live ntfy service behavior not exercised. |
+| 10 | `agent/picks.py` | Agent/domain logic | High | Entire validator and formatting helpers inspected; malformed-input edge cases are static analysis. |
+| 11 | `agent/rank.py` | Agent/domain logic | High | Entire scoring/shortlist implementation inspected and its eligibility/collector dependencies traced. |
+| 12 | `agent/tracker.py` | Agent/domain logic | High | Entire CSV schema, update parsing, status transitions and persistence code inspected. |
+| 13 | `pi/companies.json` | Pi collection & discovery | High | Entire JSON document parsed and all 280 company records counted; live board validity is not implied. |
+| 14 | `pi/digger.py` | Pi collection & discovery | High | Entire 384-line discovery flow inspected; Bing/ATS runtime compatibility remains untested. |
+| 15 | `pi/digger_seed.txt` | Pi collection & discovery | High | Entire seed list inspected and non-comment entries counted. |
+| 16 | `pi/fetch_jobs.py` | Pi collection & discovery | High | Entire 459-line collector and all seven board adapters inspected; external API behavior remains unverified. |
+| 17 | `pi/judge.py` | Pi collection & discovery | High | Entire 100-line title judge inspected; the undefined time-limit identifier is directly visible. |
+| 18 | `pi/llm.py` | Pi collection & discovery | High | Entire provider client inspected, including fallback order and response parsing; live provider calls not run. |
+| 19 | `pi/pi_agent.py` | Pi collection & discovery | High | Entire 158-line action parser/validator inspected; the undefined prompt identifier is directly visible. |
+| 20 | `supervisor/__init__.py` | Laptop supervisor | High | Empty package initializer; no hidden behavior or exports. |
+| 21 | `supervisor/claude_task.md` | Laptop supervisor | High | Entire reviewer prompt inspected and its output contract compared with the picks validator. |
+| 22 | `supervisor/supervisor.py` | Laptop supervisor | High | Entire 465-line orchestration module inspected and cross-referenced with its imported modules; live subprocesses not run. |
+| 23 | `demo/sample_backlog.jsonl` | Tests & demo fixtures | High | All four JSON records inspected; fixture values are illustrative rather than live postings. |
+| 24 | `demo/sample_resume.md` | Tests & demo fixtures | High | Entire three-line demo resume inspected; no personal data is present. |
+| 25 | `tests/test_pipeline.py` | Tests & demo fixtures | High | Entire 1,098-line unittest module inspected; 92 test methods counted, but none executed. |
+
+**Coverage accounting:** Configuration & operations = 5; Agent/domain logic = 7; Pi collection & discovery = 7; Laptop supervisor = 3; Tests & demo fixtures = 3. Total = 25. Every source-snapshot file is assigned to exactly one area.
+
+### PR-added documentation files (outside the 25-file source-snapshot matrix)
+
+- `AGENTS.md` (60 lines): agent entrypoint, read-first links, commands, conventions and verbatim standing rules. Inputs: repository conventions and maintainer rules. Outputs: instructions for coding agents. Side effects: none at runtime. Key sections: summary 1–8, read-first 10–14, map 16–22, commands 24–34, conventions 36–45, standing rules 47–60.
+- `docs/PROJECT_KNOWLEDGE.md` (this file): source audit and onboarding reference. Inputs: tracked source snapshot and static cross-file inspection. Outputs: file notes, architecture, data models, known issues and open questions. Side effects: documentation only. This file is not executable; section and source line references identify audited code.
+- `docs/CHANGELOG.md`: records documentation changes by date, rationale, touched files and commit. Inputs: completed documentation commits. Outputs: human-readable change history. Side effects: none at runtime.
+
+## 12. Per-file reference cards — functions, contracts and side effects
+
+These cards provide a compact contract index for every one of the 25 source-snapshot files. “No runtime I/O” means the file itself has no such side effect; callers may of course use its returned values.
+
+### Configuration and operations
+
+#### `.env.example`
+- **Functions:** None; environment template only.
+- **Inputs:** None. Human copies it to `.env` and fills provider credentials/settings.
+- **Outputs:** Environment-variable template: `LLM_PROVIDERS`, Gemini/Groq/OpenRouter keys, model IDs, OpenRouter site/app metadata (lines 1–17).
+- **Side effects:** None until consumed by a process; contains placeholders, not credentials.
+- **Path/lines:** `.env.example:1–17`.
+
+#### `.gitignore`
+- **Functions:** None; Git configuration.
+- **Inputs:** Git's path matching.
+- **Outputs:** Exclusion patterns for runtime config/workspace/Pi data, Python cache, .env, tokens and OAuth/client secrets.
+- **Side effects:** Changes which untracked files Git reports/adds; it does not delete files or revoke already tracked content.
+- **Path/lines:** `.gitignore:1–16`.
+
+#### `README.md`
+- **Functions:** None; human-facing documentation.
+- **Inputs:** None at runtime; describes setup, workflow, safety principles, commands, scheduling examples and layout.
+- **Outputs:** Operator instructions and high-level architecture; original README body lines 1–154, PR-added Project docs links at lines 156–161.
+- **Side effects:** None at runtime.
+- **Path/lines:** `README.md:1–161` on the PR branch (original source snapshot body: 1–154).
+
+#### `config.example.json`
+- **Functions:** None; JSON configuration template.
+- **Inputs:** Operator copies to ignored `config.json` and fills local paths/topics/profile values.
+- **Outputs:** Supervisor settings for workspace, resume/outreach, Pi host/data, ntfy, schedule/retries, Claude, shortlist and profile (lines 1–28).
+- **Side effects:** None until loaded by supervisor; template values are examples, not guaranteed working local paths.
+- **Path/lines:** `config.example.json:1–28`.
+
+#### `run_supervisor.cmd`
+- **Functions:** Windows command script, not Python functions.
+- **Inputs:** Current Windows environment, Python on PATH, repository-relative workspace.
+- **Outputs:** Starts `python -m supervisor.supervisor`.
+- **Side effects:** Changes working directory and appends stdout/stderr to `workspace\supervisor.log`; it does not create/activate a virtual environment.
+- **Path/lines:** `run_supervisor.cmd:1–4`.
+
+### Agent/domain logic
+
+#### `agent/__init__.py`
+- **Functions:** None.
+- **Inputs/outputs:** No inputs or exports.
+- **Side effects:** None; empty package initializer.
+- **Path/lines:** `agent/__init__.py` (empty file).
+
+#### `agent/eligibility.py`
+- **Functions:** `_years(match)`, `check(job, profile)` (lines 18–48).
+- **Inputs:** Job title/description and profile graduation year/CGPA; regexes parse year windows/deadlines and GPA thresholds.
+- **Outputs:** Empty string when no explicit disqualifying constraint is found; reason string when graduation/CGPA requirement fails.
+- **Side effects:** None; deterministic in-memory computation.
+- **Path/lines:** `agent/eligibility.py:1–48`.
+
+#### `agent/excerpt.py`
+- **Functions:** `excerpt(text, limit)` (lines 13–36).
+- **Inputs:** Posting text and maximum character budget.
+- **Outputs:** Original or clipped text preserving the head and a requirements-dense window, with an ellipsis marker.
+- **Side effects:** None; deterministic in-memory string processing.
+- **Path/lines:** `agent/excerpt.py:1–36`.
+
+#### `agent/notify.py`
+- **Functions:** `_get_text(url, timeout=20)`, `send(topic,title,body,server,click)`, `poll(topic,server,get)` (lines 8–42).
+- **Inputs:** ntfy server/topic/title/body/click URL; poll accepts injectable GET function.
+- **Outputs:** `send` returns the HTTP response result; `poll` returns parsed event dictionaries from newline-delimited JSON.
+- **Side effects:** Outbound HTTP POST to ntfy publish and GET to ntfy JSON poll endpoint; network errors propagate to caller.
+- **Path/lines:** `agent/notify.py:1–42`.
+
+#### `agent/picks.py`
+- **Functions:** `validate`, `show_date`, `follow_up_lines`, `digest`, `messages`, plus private headline/detail formatters (lines 1–102).
+- **Inputs:** Model-produced picks JSON, shortlist candidate mapping, tracker/follow-up data and current date.
+- **Outputs:** Validated pick records/errors; formatted digest, per-pick notifications and follow-up messages.
+- **Side effects:** No direct filesystem/network writes; callers persist tracker rows and send notifications.
+- **Path/lines:** `agent/picks.py:1–102`.
+
+#### `agent/rank.py`
+- **Functions:** `score`, `too_old`, `shortlist`, `_same_posting` (lines 1–105).
+- **Inputs:** Job records, Pi verdict mapping, profile constraints, max-age, applied-company set and shortlist size.
+- **Outputs:** Ranked/de-duplicated job list; score and age decisions.
+- **Side effects:** No direct writes/network; imports `is_internship` from `pi.fetch_jobs`.
+- **Path/lines:** `agent/rank.py:1–105`.
+
+#### `agent/tracker.py`
+- **Functions:** `company_id`, `applied_companies`, `read`, `write`, `next_id`, `parse_updates`, `apply_updates`, `follow_ups` (lines 1–95).
+- **Inputs:** CSV tracker path, job/pick rows, user update text, status and date.
+- **Outputs:** Tracker dictionaries, parsed status updates, updated rows and pending follow-ups.
+- **Side effects:** Reads/writes CSV; writes through a temporary file then replaces target; no database or locking.
+- **Path/lines:** `agent/tracker.py:1–95`.
+
+### Pi collection and discovery
+
+#### `pi/companies.json`
+- **Functions:** None; data/configuration only.
+- **Inputs:** Read by collector, digger and Pi inbox agent; digger/Pi agent can update it.
+- **Outputs:** `location_words` and 280 company records with `name`, `source`, `slug`.
+- **Side effects:** None on read; mutating scripts rewrite the JSON file.
+- **Path/lines:** `pi/companies.json:1–1425`.
+
+#### `pi/digger.py`
+- **Functions:** `public_url`, `http_text`, `_strip`, `unbing`, `bing_search`, `detect_boards`, `job_links`, `ask_json`, `model_pick_links`, `model_company_names`, `own_site_results`, `verify_board`, `registrable`, `candidate_pages`, `find_boards`, `load_json`, `save_json`, `Budget`, `due`, `run`, `main` (lines 54–384).
+- **Inputs:** Seed company names or Bing discovery queries; company config; injected search/fetch/model functions; data directory and CLI flags.
+- **Outputs:** Discovered/verified supported board records and operational summary.
+- **Side effects:** Outbound Bing/company-site/ATS/LLM HTTP; updates companies.json, digger_state.json, pi_outbox.md and pi_log.jsonl.
+- **Path/lines:** `pi/digger.py:1–384`; `http_text` references `UA` at line 76, but the declaration at line 36 is named `undefinedUA`.
+
+#### `pi/digger_seed.txt`
+- **Functions:** None; plain-text seed data.
+- **Inputs:** Read by digger when no explicit company list is supplied.
+- **Outputs:** 46 non-comment company-name candidates; comments explain supported ATS verification requirement.
+- **Side effects:** None on read; no network or secret values.
+- **Path/lines:** `pi/digger_seed.txt:1–49`.
+
+#### `pi/fetch_jobs.py`
+- **Functions:** `_get`, `_post`, `_plain`, `_iso_ms`, `_lever_text`, `normalize`, `is_internship`, `worth_reading`, `_find_facet`, `_india_places`, `workday_jobs`, `smartrecruiters_jobs`, `oracle_jobs`, `_oracle_text`, `_amazon_date`, `amazon_jobs`, `hydrate`, `fetch`, `location_ok`, `load_keys`, `run`, `fetcher_for`, `main` (lines 17–459).
+- **Inputs:** Company/source/slug config, optional data directory and caps, HTTP responses from public ATS endpoints.
+- **Outputs:** Normalized job dictionaries and appended JSONL backlog records.
+- **Side effects:** Outbound HTTP GET/POST to public board APIs; reads companies.json and existing backlog; appends backlog.jsonl and operational log.
+- **Path/lines:** `pi/fetch_jobs.py:1–459`.
+
+#### `pi/judge.py`
+- **Functions:** `ask_model`, `read_jsonl`, `parse`, `run`, `main` (lines 20–100).
+- **Inputs:** backlog.jsonl, optional limit, title strings, injected ask function/clock.
+- **Outputs:** yes/no title verdicts and run counters.
+- **Side effects:** Calls configured LLM provider through `pi.llm`; appends verdicts.jsonl and pi_log.jsonl.
+- **Path/lines:** `pi/judge.py:1–100`; `run` references `MAX_SECONDS` at line 70 but declaration at line 26 is named `undefinedMAX_SECONDS`.
+
+#### `pi/llm.py`
+- **Functions:** `_load_dotenv`, `_request`, `_openai_compatible`, `_gemini`, `chat` (lines 17–102).
+- **Inputs:** System/user prompt, max token count, timeout, provider-order and credential/model environment variables.
+- **Outputs:** Provider response text; raises RuntimeError when every configured provider fails.
+- **Side effects:** Loads root .env when variables are absent from process environment; makes outbound HTTP requests to Gemini, Groq and/or OpenRouter sequentially.
+- **Path/lines:** `pi/llm.py:1–102`.
+
+#### `pi/pi_agent.py`
+- **Functions:** `ask_model`, `slug_candidates`, `find_board`, `apply`, `unanswered`, `new_messages`, `run`, `main` (lines 17–158).
+- **Inputs:** Pi inbox Markdown, companies.json, model-generated JSON action list, injected model/fetcher and data/config paths.
+- **Outputs:** Replies describing accepted/rejected actions; constrained add/remove company and add-location operations.
+- **Side effects:** LLM request; board lookups; rewrites companies.json; updates inbox seen markers, pi_outbox.md and pi_log.jsonl.
+- **Path/lines:** `pi/pi_agent.py:1–158`; `ask_model` references `SYSTEM` at line 39 but declaration at line 23 is named `undefinedSYSTEM`.
+
+### Laptop supervisor
+
+#### `supervisor/__init__.py`
+- **Functions:** None.
+- **Inputs/outputs:** No inputs or exports.
+- **Side effects:** None; empty package initializer.
+- **Path/lines:** `supervisor/__init__.py` (empty file).
+
+#### `supervisor/claude_task.md`
+- **Functions:** None; prompt template.
+- **Inputs:** Supervisor-prepared state.md, context/profile.md, candidates.md, recent_updates.md and pi_notes.md.
+- **Outputs:** Instructions for Claude to write picks.json, state.md, schedule.md, pi_inbox.md and chat.md, with evidence and safety constraints.
+- **Side effects:** None by itself; its contents are supplied to the Claude CLI workflow.
+- **Path/lines:** `supervisor/claude_task.md:1–36`.
+
+#### `supervisor/supervisor.py`
+- **Functions:** `scrub`, class `Supervisor` (methods include logging, schedule, Pi sync, update merge, ntfy replies, follow-ups, Claude invocation, context preparation, pick processing, outreach, run), `load_cfg`, `demo_runner`, `main` (lines 37–465).
+- **Inputs:** JSON config/config path, workspace, optional clock/runner, local or remote Pi files, user/phone updates, Claude output.
+- **Outputs:** Run status, ranked candidates, tracker updates, digest and phone notifications.
+- **Side effects:** Creates/updates workspace files, reads/writes JSONL/CSV/Markdown/markers, invokes scp, Claude CLI and external `python -m outreach`, publishes/polls ntfy.
+- **Path/lines:** `supervisor/supervisor.py:1–465`.
+
+### Tests and demo fixtures
+
+#### `demo/sample_backlog.jsonl`
+- **Functions:** None; four JSONL fixture records.
+- **Inputs:** Loaded by `demo_runner` to populate isolated demo workspace.
+- **Outputs:** Four illustrative job records: ML Intern, Senior Sales Director, Security Research Intern, Software Engineer New Grad.
+- **Side effects:** None in fixture itself; demo runner copies it into demo workspace.
+- **Path/lines:** `demo/sample_backlog.jsonl:1–4`.
+
+#### `demo/sample_resume.md`
+- **Functions:** None; demo-only resume text.
+- **Inputs:** Used by supervisor demo runner as sample profile/resume context.
+- **Outputs:** Short fictional profile with student, PyTorch classifier and FastAPI/Raspberry Pi project details.
+- **Side effects:** None in fixture itself; demo runner reads/copies it for context.
+- **Path/lines:** `demo/sample_resume.md:1–3`.
+
+#### `tests/test_pipeline.py`
+- **Functions:** 92 `test_*` methods across 30 unittest classes; imports modules under test and exposes `unittest.main()`.
+- **Inputs:** Temporary directories/files, fixture jobs, fake HTTP/model/clock/runner functions and explicit configuration values.
+- **Outputs:** unittest assertions for collector adapters, digger, judge, rank, picks, tracker, eligibility, excerpts, Pi agent, supervisor, notifications and scheduling.
+- **Side effects:** Creates temporary test files/directories and invokes only injected fakes for most external boundaries; test execution was not performed in this audit.
+- **Path/lines:** `tests/test_pipeline.py:1–1098`; direct test runner at lines 1096–1098.
+
+## 13. Whole-repository literal search: `undefined`
+
+### Search scope and method
+- **FACT:** Searched every tracked text file on PR branch `docs/project-knowledge` at tree `d4ade51f4450e2538ff9e61450894230cd4e32b2`: 28 files total (the original 25 source-snapshot files plus three added documentation files). The exact, case-sensitive literal substring `undefined` was checked line-by-line in each fetched file.
+- **FACT:** The GitHub code-search endpoint returned no indexed results for this query, so the reported inventory is based on fetching and scanning the contents of all 28 tracked files, not on that index.
+- **FACT:** Ten matching lines exist: three source-code declarations and seven mentions in this knowledge document. No matches were found in the other 27 files.
+- **Scope note:** This is a repository-file text search. It does not inspect Git history, ignored/untracked local files, generated runtime state, external dependencies or binary content.
+
+### Every match (path:line)
+
+| # | Path:line | Matching context |
+|---:|---|---|
+| 1 | `pi/digger.py:36` | `undefinedUA = ...` — declaration; later use is `UA` at line 76. |
+| 2 | `pi/judge.py:26` | `undefinedMAX_SECONDS = ...` — declaration; later use is `MAX_SECONDS` at line 70. |
+| 3 | `pi/pi_agent.py:23` | `undefinedSYSTEM = ...` — declaration; later use is `SYSTEM` at line 39. |
+| 4 | `docs/PROJECT_KNOWLEDGE.md:194` | Digger mismatch description. |
+| 5 | `docs/PROJECT_KNOWLEDGE.md:225` | Judge mismatch description. |
+| 6 | `docs/PROJECT_KNOWLEDGE.md:245` | Pi-agent mismatch description. |
+| 7 | `docs/PROJECT_KNOWLEDGE.md:252` | Cross-file summary of all three mismatches. |
+| 8 | `docs/PROJECT_KNOWLEDGE.md:277` | Judge test-gap explanation. |
+| 9 | `docs/PROJECT_KNOWLEDGE.md:404` | Test coverage/gap summary. |
+| 10 | `docs/PROJECT_KNOWLEDGE.md:408` | Known-issues summary. |
+
+### Known-issue interpretation
+- **FACT:** The three source matches are identifier declarations whose names do not match the identifiers referenced by executable code. They remain unfixed by request.
+- **FACT:** The seven documentation matches are explanatory mentions, not executable declarations or references.
+- **FACT:** No additional literal `undefined` occurrences were found in the rest of the tracked repository at the searched PR-branch snapshot.
+- **[UNVERIFIED]:** This search does not prove the absence of dynamically constructed strings, differently cased variants (such as `Undefined`), or runtime values equal to Python's `None`/JavaScript's `undefined`.
+
+## 14. Corrected audit confidence and limitations
+- **High confidence:** Static file descriptions, exact file inventory, visible function signatures/contracts, data structures, direct filesystem/network/subprocess side effects, and exact literal-search matches.
+- **Medium confidence:** Cross-file runtime sequencing and likely exception paths inferred from static call relationships.
+- **Low confidence / [UNVERIFIED]:** Actual test outcomes, live ATS/provider/ntfy compatibility, deployment schedules, installed versions, external outreach behavior, and operational concurrency.
+- No source code was changed; this follow-up changes documentation only.
