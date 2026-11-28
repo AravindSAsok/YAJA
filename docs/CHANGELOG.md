@@ -38,4 +38,4 @@ All entries below describe documentation changes made on branch `docs/project-kn
   - **Why:** Make the audited knowledge reusable by ChatGPT, Codex, Claude, Cursor, OpenCode, and future contributors.
   - **Files touched:** `AGENTS.md`, `README.md`, `docs/CHANGELOG.md`.
   - **Behavior change:** None.
-  - **Commit:** pending.
+  - **Commit:** `f000f15b7655df862784c0293e10a8ea1845498f` (created AGENTS.md, README docs links, and CHANGELOG.md).
