@@ -152,7 +152,7 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("[yaja-dashboard] " + (fmt % args) + "\n")
 
-    def headers(self, status=200, content_type="application/json; charset=utf-8"):
+    def send_headers(self, status=200, content_type="application/json; charset=utf-8"):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Cache-Control", "no-store")
@@ -183,7 +183,7 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/healthz":
             self.json_response(200, {"ok": True})
         elif path == "/":
-            self.headers(200, "text/html; charset=utf-8")
+            self.send_headers(200, "text/html; charset=utf-8")
             self.wfile.write((ROOT / "yaja_dashboard" / "index.html").read_bytes())
         elif path == "/api/status" and self.require_auth():
             self.json_response(200, status_payload())
