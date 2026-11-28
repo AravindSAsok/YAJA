@@ -31,9 +31,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fetch_jobs  # noqa: E402
+import llm  # noqa: E402
 
-LLM_URL = "http://127.0.0.1:8080/v1/chat/completions"
-UA = "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+undefinedUA = "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 SEARCHES_PER_DAY = 40
 RECHECK_DAYS = {"added": 365, "none": 21, "error": 3}
 INDIA_WORDS = ("india", "bengaluru", "bangalore", "mumbai", "pune", "delhi", "gurgaon", "gurugram", "hyderabad",
@@ -154,12 +154,8 @@ def job_links(text, base, keyword=True):
 
 
 # ---------- the local model ----------
-def ask_json(system, user, url=LLM_URL, max_tokens=300):
-    body = json.dumps({"messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-                       "temperature": 0, "max_tokens": max_tokens}).encode()
-    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=600) as r:
-        text = json.load(r)["choices"][0]["message"]["content"]
+def ask_json(system, user, max_tokens=300):
+    text = llm.chat(system, user, max_tokens=max_tokens, timeout=600)
     m = re.search(r"\{.*\}", text, re.S)
     return json.loads(m.group(0)) if m else {}
 
