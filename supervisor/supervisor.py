@@ -117,16 +117,32 @@ class Supervisor:
 
     def pull_from_pi(self):
         host, remote = self.cfg.get("pi_host"), self.cfg.get("pi_data_dir")
-        if not host:
+        if host:
+            for name in ("backlog.jsonl", "pi_outbox.md", "verdicts.jsonl"):
+                self._scp(f"{host}:{remote}/{name}", str(self.ws / "inbox" / name), name)
             return
-        for name in ("backlog.jsonl", "pi_outbox.md", "verdicts.jsonl"):
-            self._scp(f"{host}:{remote}/{name}", str(self.ws / "inbox" / name), name)
+        # Single-machine mode: the collector and agents write to local_data_dir.
+        local_dir = self.cfg.get("local_data_dir")
+        if local_dir:
+            source = Path(local_dir).expanduser()
+            for name in ("backlog.jsonl", "pi_outbox.md", "verdicts.jsonl"):
+                src = source / name
+                if src.exists():
+                    shutil.copy2(src, self.ws / "inbox" / name)
 
     def push_to_pi(self):
         host, remote = self.cfg.get("pi_host"), self.cfg.get("pi_data_dir")
         src = self.ws / "pi_inbox.md"
-        if host and src.stat().st_size:
+        if not src.stat().st_size:
+            return
+        if host:
             self._scp(str(src), f"{host}:{remote}/pi_inbox.md", "pi_inbox.md")
+            return
+        local_dir = self.cfg.get("local_data_dir")
+        if local_dir:
+            destination = Path(local_dir).expanduser()
+            destination.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, destination / "pi_inbox.md")
 
     def backlog(self):
         p = self.ws / "inbox" / "backlog.jsonl"
