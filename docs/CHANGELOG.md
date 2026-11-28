@@ -1,3 +1,11 @@
+## 2026-11-28
+
+- **What:** Added a standard-library API reviewer for the laptop supervisor; defaulted provider use to an explicit Gemini-only allowlist; added a shared cross-process daily API-call budget; added a locked Windows pipeline launcher, structured run logs, log rotation, ntfy failure/no-new-job alerts, Task Scheduler install/uninstall scripts, and an operator runbook.
+  - **Why:** Make YAJA runnable from free-tier LLM API credentials on one Windows laptop without requiring Claude CLI, a Raspberry Pi, or a local model.
+  - **Files touched:** pi/llm.py, pi/usage.py, supervisor/reviewer.py, supervisor/supervisor.py, supervisor/claude_task.md, scripts/run_yaja.py, scripts/run_yaja.cmd, scripts/install_tasks.ps1, scripts/uninstall_tasks.ps1, .env.example, config.example.json, README.md, docs/RUNBOOK.md, docs/ROADMAP.md, docs/PROJECT_KNOWLEDGE.md, docs/CHANGELOG.md.
+  - **Behavior change:** Supervisor review now uses the configured API provider; provider calls are capped and restricted to explicitly allowlisted providers. Windows daily orchestration and scheduling are available. No automatic application or email sending was added.
+  - **Verification:** Static review only. Windows execution, API account free-tier status, Task Scheduler, notifications, and multi-day operation remain [UNVERIFIED]. No tests were added or run.
+
 # Changelog
 
 ## 2026-11-28
