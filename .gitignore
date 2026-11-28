@@ -13,3 +13,6 @@ __pycache__/
 credentials*.json
 client_secret*.json
 *.token
+
+# YAJA daily runtime logs and status files
+logs/
