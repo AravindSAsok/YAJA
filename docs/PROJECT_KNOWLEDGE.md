@@ -666,7 +666,7 @@ These cards provide a compact contract index for every one of the 25 source-snap
 ### Search scope and method
 - **FACT:** Searched every tracked text file on PR branch `docs/project-knowledge` at the updated tree snapshot: 28 files total (the original 25 source-snapshot files plus three added documentation files). The exact, case-sensitive token requested by the maintainer was checked line-by-line in each fetched file.
 - **FACT:** The GitHub code-search endpoint returned no indexed results for this query, so the reported inventory is based on fetching and scanning the contents of all 28 tracked files, not on that index.
-- **FACT:** Three matching lines exist, all source-code declarations. No matches were found in the 27 other tracked files; the audit documentation deliberately describes the matches without repeating the searched token.
+- **FACT:** Three matching lines exist, all source-code declarations. No matches were found in the remaining 25 tracked files; the audit documentation deliberately describes the matches without repeating the searched token.
 - **Scope note:** This is a repository-file text search. It does not inspect Git history, ignored/untracked local files, generated runtime state, external dependencies or binary content.
 
 ### Every match (path:line)
