@@ -1,6 +1,6 @@
-"""Pi agent: reads Claude's messages in pi_inbox.md, acts on them, answers in pi_outbox.md.
+"""Inbox agent: reads reviewer requests in pi_inbox.md, acts on them, answers in pi_outbox.md.
 
-The local model (llama-server on the Pi) turns free text into a small JSON action list.
+The configured LLM API turns free text into a small JSON action list.
 Code then checks every action before doing it:
   - add_company:    only added if a real public board with jobs is found for it
   - remove_company: only for companies already in the list
