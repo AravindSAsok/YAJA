@@ -125,6 +125,7 @@ def main():
     data_dir = Path(config.get("local_data_dir", ROOT / "pi" / "data")).expanduser()
     if not data_dir.is_absolute():
         data_dir = (ROOT / data_dir).resolve()
+    os.environ["YAJA_DATA_DIR"] = str(data_dir)
     logs = ROOT / "logs"
     logs.mkdir(exist_ok=True)
     today = datetime.now().date()
@@ -147,7 +148,7 @@ def main():
             ("collector", [sys.executable, "pi/fetch_jobs.py", str(data_dir)]),
             ("digger", [sys.executable, "pi/digger.py", str(data_dir), "--discover", "--max", "12"]),
             ("collector_refresh", [sys.executable, "pi/fetch_jobs.py", str(data_dir)]),
-            ("title_judge", [sys.executable, "pi/judge.py", str(data_dir)]),
+            ("title_judge", [sys.executable, "pi/judge.py", str(data_dir), "--limit", os.environ.get("YAJA_JUDGE_LIMIT", "25")]),
             ("inbox_agent", [sys.executable, "pi/pi_agent.py", str(data_dir)]),
             ("supervisor", [sys.executable, "-m", "supervisor.supervisor", "--config", str(config_path)]),
         ]
@@ -186,7 +187,7 @@ def main():
             record["status"] = "failed" if failed else "success"
             log.write(f"\n===== STATUS: {record['status']} =====\n")
         last_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-        alert(config, alert_path, stamp, failed, record["counts"]["new_jobs"] == 0)
+        alert(config, alert_path, stamp, failed, record["counts"]["new_jobs"] == 0 and not failed)
         print(f"YAJA {record['status']}. Log: {log_path}")
         print(f"Jobs added: {record['counts']['new_jobs']}; provider calls today: {record['provider_calls'].get('total', 0)}")
         return 1 if failed else 0
