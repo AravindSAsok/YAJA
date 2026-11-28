@@ -10,6 +10,8 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+import usage  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 
@@ -78,12 +80,17 @@ def _gemini(system, user, max_tokens, timeout):
 
 
 def chat(system, user, max_tokens=300, timeout=90):
-    """Call configured providers in order; try the next provider after any failure."""
+    """Call explicitly allowlisted free-tier providers; reserve each attempt against the shared daily cap."""
     _load_dotenv()
-    order = [p.strip().lower() for p in os.getenv("LLM_PROVIDERS", "gemini,groq,openrouter").split(",") if p.strip()]
+    order = [p.strip().lower() for p in os.getenv("LLM_PROVIDERS", "gemini").split(",") if p.strip()]
+    allowed = {p.strip().lower() for p in os.getenv("LLM_FREE_PROVIDERS", "gemini").split(",") if p.strip()}
     errors = []
     for provider in order:
+        if provider not in allowed:
+            errors.append(f"{provider}: blocked; not in LLM_FREE_PROVIDERS")
+            continue
         try:
+            usage.reserve_call(provider)
             if provider == "gemini":
                 answer = _gemini(system, user, max_tokens, timeout)
             elif provider in ("groq", "openrouter"):
@@ -95,7 +102,9 @@ def chat(system, user, max_tokens=300, timeout=90):
                 print(f"[llm] response from {provider}")
                 return answer
             errors.append(f"{provider}: empty response")
+        except usage.CallLimitError:
+            raise
         except Exception as exc:
             errors.append(f"{provider}: {type(exc).__name__}: {exc}")
-            print(f"[llm] {provider} failed; trying next provider")
+            print(f"[llm] {provider} failed; trying next allowlisted free provider")
     raise RuntimeError("All configured LLM providers failed. " + " | ".join(errors))
