@@ -71,7 +71,7 @@ def _gemini(system, user, max_tokens, timeout):
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         raise RuntimeError("GEMINI_API_KEY is not set")
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
     endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(model, safe="-._") + ":generateContent?key=" + urllib.parse.quote(key)
     payload = {
         "systemInstruction": {"parts": [{"text": system}]},
