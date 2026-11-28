@@ -167,3 +167,8 @@ demo/                     sample data for --demo
 - [Agent guide](AGENTS.md) — instructions and standing rules for coding agents.
 - [Project knowledge](docs/PROJECT_KNOWLEDGE.md) — source-audited architecture, file-by-file notes, data flows, configuration, tests, known issues, and open questions.
 - [Changelog](docs/CHANGELOG.md) — documentation and project change history.
+
+
+## Render API-triggered dashboard
+
+A manual, authenticated web dashboard is available for cloud testing. It starts the existing six-stage runner through an API call; no cron is required. Setup and free-hosting storage limitations are documented in [docs/RENDER_DASHBOARD.md](docs/RENDER_DASHBOARD.md).
