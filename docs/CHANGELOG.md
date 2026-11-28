@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-28
+
+- **What:** Added a bounded two-phase roadmap and explicit project rules for safe, reliable, zero-cost development.
+  - **Why:** Define a finite runnable milestone and keep future changes aligned with the user's constraints.
+  - **Files touched:** docs/ROADMAP.md, AGENTS.md, docs/CHANGELOG.md.
+  - **Behavior change:** Documentation only; no application behavior or current-code capability is newly claimed.
+
+
 Entries below record repository documentation and implementation changes, including branch-specific follow-ups.
 
 ## 2026-11-28
