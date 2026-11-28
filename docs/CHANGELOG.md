@@ -1,5 +1,13 @@
 ## 2026-11-28
 
+- What: Added an authenticated standard-library dashboard with API-triggered run, status, logs, pause and resume controls; added Render setup documentation and offline safety tests.
+  - Why: Allow YAJA to be started from a phone/browser without a laptop or cron, while reusing the existing pipeline runner.
+  - Files touched: yaja_dashboard/, tests/test_dashboard.py, docs/RENDER_DASHBOARD.md, README.md, AGENTS.md, docs/PROJECT_KNOWLEDGE.md, .env.example.
+  - Behavior change: POST /api/run launches scripts/run_yaja.py; authenticated status/log endpoints expose run progress. The dashboard does not send applications or emails.
+  - Verification: Five focused offline dashboard tests pass. Full repository test suite, Render deployment, live API key, and end-to-end job run remain unverified. Render Free storage is ephemeral; see docs/RENDER_DASHBOARD.md.
+
+## 2026-11-28
+
 - **What:** Added a standard-library API reviewer for the laptop supervisor; defaulted provider use to an explicit Gemini-only allowlist; added a shared cross-process daily API-call budget; added a locked Windows pipeline launcher, structured run logs, log rotation, ntfy failure/no-new-job alerts, Task Scheduler install/uninstall scripts, and an operator runbook.
   - **Why:** Make YAJA runnable from free-tier LLM API credentials on one Windows laptop without requiring Claude CLI, a Raspberry Pi, or a local model.
   - **Files touched:** pi/llm.py, pi/usage.py, supervisor/reviewer.py, supervisor/supervisor.py, supervisor/claude_task.md, scripts/run_yaja.py, scripts/run_yaja.cmd, scripts/install_tasks.ps1, scripts/uninstall_tasks.ps1, .env.example, config.example.json, README.md, docs/RUNBOOK.md, docs/ROADMAP.md, docs/PROJECT_KNOWLEDGE.md, docs/CHANGELOG.md.

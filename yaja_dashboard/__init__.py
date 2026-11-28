@@ -1,0 +1,1 @@
+"""YAJA authenticated web dashboard."""

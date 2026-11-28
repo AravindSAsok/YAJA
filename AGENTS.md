@@ -59,3 +59,10 @@ Every time you change anything in this repo (code, config, schema, deps, endpoin
 - Do not add a database, framework, dependency, or paid service without a clear, explicit reason and user approval.
 - Free-only: no paid API fallback, paid hosting, or paid runtime dependency.
 - Keep changes small and focused, with one topic per pull request.
+
+
+## Cloud dashboard
+- yaja_dashboard/ is a standard-library authenticated web control plane for scripts/run_yaja.py.
+- Run locally with python -m yaja_dashboard; set YAJA_DASHBOARD_TOKEN, GEMINI_API_KEY, and YAJA_PROFILE_MD first.
+- Dashboard tests are in tests/test_dashboard.py; run with python -m unittest discover -s tests.
+- Render deployment and ephemeral-storage limitations: docs/RENDER_DASHBOARD.md.

@@ -718,3 +718,13 @@ This section records the implementation branch, not a claim of successful laptop
 - Static review only. No Windows laptop, real API key, Task Scheduler, or live provider account was exercised in this implementation environment.
 - The offline test suite was not modified or run. Syntax/runtime integration, free-tier account status, ntfy delivery, and multi-day success remain [UNVERIFIED].
 - Do not create v1-running until the scheduled pipeline has run successfully for several consecutive days on the user's laptop and has produced a usable shortlist without silent failures.
+
+
+## 16. API-triggered Render dashboard (2026-11-28)
+
+- FACT: Added yaja_dashboard/ using Python standard-library http.server; it serves a same-origin dashboard and authenticated API endpoints for run, status, logs, pause and resume.
+- FACT: POST /api/run starts the existing scripts/run_yaja.py runner as a child process, sets JOB_AGENT_CONFIG and YAJA_DATA_DIR, and rejects concurrent active runs. The existing runner's lock remains the second concurrency guard.
+- FACT: Runtime config/profile files are generated from Render environment variables; dashboard token and LLM keys are never returned by status endpoints. Log responses redact configured secrets.
+- FACT: Added offline tests for setup readiness, bearer-token enforcement, missing logs, invalid PIDs and secret redaction.
+- INFERENCE / LIMITATION: The free Render service uses temporary local storage by default. Since the pipeline is file-backed, collected jobs, workspace/tracker state, usage counters and logs may be lost after service restart/redeploy. The deployment is a smoke-test environment, not durable production hosting.
+- UNVERIFIED: No Render deployment or live pipeline/API-key run has yet been confirmed. Full existing test-suite execution and live ATS/provider behavior remain separate verification steps.
