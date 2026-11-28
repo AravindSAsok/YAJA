@@ -406,14 +406,13 @@ flowchart TD
 
 ### Known issues, tech debt, risks
 1. **FACT — critical runtime defects:** mismatched_prefix_UA/UA mismatch in digger.py:36,76; mismatched_prefix_MAX_SECONDS/MAX_SECONDS in judge.py:26,70; mismatched_prefix_SYSTEM/SYSTEM in pi_agent.py:23,39.
-2. **INFERENCE — demo fixture issue:** sample_backlog.jsonl has trailing blank line; supervisor.backlog parses all split lines with json.loads and does not skip blanks, so demo may fail during backlog load. Runtime verification required.
-3. **FACT:** duplicate company names exist in companies.json; board slugs are unique by source+slug.
-4. **FACT:** picks.validate assumes expected model JSON types; malformed nested structures can raise exceptions.
-5. **FACT:** external outreach module is absent from repo; supervisor invokes it as subprocess when configured.
-6. **INFERENCE:** digger DNS validation has a potential DNS rebinding/time-of-check/time-of-use gap because validation and connection resolution are separate.
-7. **FACT:** no DB, migrations, web server, endpoints, Dockerfile, dependency manifest, or CI config are in tracked tree.
-8. **[UNVERIFIED]:** real provider/ATS/ntfy/Claude CLI compatibility, deployment schedules, runtime OS/Python/model versions, concurrency behavior and actual test outcomes.
-9. **FACT — repository-wide exact-token search:** the requested case-sensitive text search across all 28 tracked files on the PR branch found exactly three hits: `pi/digger.py:36`, `pi/judge.py:26`, and `pi/pi_agent.py:23`. The matching declarations are mismatched identifiers; no other tracked file contains the token. The full scope and result are recorded in section 13.
+2. **FACT:** duplicate company names exist in companies.json; board slugs are unique by source+slug.
+3. **FACT:** picks.validate assumes expected model JSON types; malformed nested structures can raise exceptions.
+4. **FACT:** external outreach module is absent from repo; supervisor invokes it as subprocess when configured.
+5. **INFERENCE:** digger DNS validation has a potential DNS rebinding/time-of-check/time-of-use gap because validation and connection resolution are separate.
+6. **FACT:** no DB, migrations, web server, endpoints, Dockerfile, dependency manifest, or CI config are in tracked tree.
+7. **[UNVERIFIED]:** real provider/ATS/ntfy/Claude CLI compatibility, deployment schedules, runtime OS/Python/model versions, concurrency behavior and actual test outcomes.
+8. **FACT — repository-wide exact-token search:** the requested case-sensitive text search across all 28 tracked files on the PR branch found exactly three hits: `pi/digger.py:36`, `pi/judge.py:26`, and `pi/pi_agent.py:23`. The matching declarations are mismatched identifiers; no other tracked file contains the token. The full scope and result are recorded in section 13.
 
 ### Open questions for maintainer
 1. What Python version and OS are actually used on Pi and laptop?
@@ -429,7 +428,7 @@ flowchart TD
 
 ## 10. Audit limitations and confidence
 
-- All 25 tracked files in the inspected GitHub tree were fetched and inspected. No files were skipped.
+- All 25 files in the original main-branch source snapshot were fetched and inspected. On the PR branch, the repository contains those 25 files plus three added documentation files; all 28 tracked text files were included in the literal search. No source-snapshot files were skipped.
 - No source files were changed. Only documentation files were created/updated on the documentation branch.
 - No local clone/runtime environment was available in this audit; tests and live integrations were not run.
 - Confidence: high for static module responsibilities, data formats and the three identifier defects; medium for cross-file end-to-end behavior inferred from static call paths; low/unverified for runtime, deployment, external service compatibility and non-repository integrations.
@@ -498,9 +497,9 @@ These cards provide a compact contract index for every one of the 25 source-snap
 #### `README.md`
 - **Functions:** None; human-facing documentation.
 - **Inputs:** None at runtime; describes setup, workflow, safety principles, commands, scheduling examples and layout.
-- **Outputs:** Operator instructions and high-level architecture; original README body lines 1–154, PR-added Project docs links at lines 156–161.
+- **Outputs:** Operator instructions and high-level architecture; original README body lines 1–154, PR-added Project docs links at lines 156–160.
 - **Side effects:** None at runtime.
-- **Path/lines:** `README.md:1–161` on the PR branch (original source snapshot body: 1–154).
+- **Path/lines:** `README.md:1–160` on the PR branch (original source snapshot body: 1–154).
 
 #### `config.example.json`
 - **Functions:** None; JSON configuration template.
