@@ -1,0 +1,26 @@
+{
+  "workspace": "C:/path/to/job-agent/workspace",
+  "master_resume": "C:/path/to/cv/master_resume.md",
+  "outreach_dir": "C:/path/to/cv/outreach",
+  "pi_host": "YOUR-PI-SSH-HOST",
+  "pi_data_dir": "/home/YOUR-PI-USER/job-agent/data",
+  "ntfy_topic": "PUT-A-LONG-RANDOM-TOPIC-HERE",
+  "ntfy_reply_topic": "PUT-A-SECOND-LONG-RANDOM-TOPIC-HERE",
+  "followup_days": 7,
+  "max_age_days": 30,
+  "use_pi_verdicts": true,
+  "daily_time": "09:00",
+  "max_wakes_per_day": 4,
+  "retry_gap_hours": 3,
+  "retry_until": "21:00",
+  "shortlist_size": 20,
+  "claude_timeout_s": 600,
+  "claude_model": "sonnet",
+  "profile": {
+    "grad_year": 2028,
+    "cgpa": 7.0,
+    "internships_only": false
+  },
+  "profile_md": "C:/path/to/cv/job_profile.md",
+  "chars_per_job": 3500
+}
