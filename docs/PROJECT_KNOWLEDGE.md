@@ -259,9 +259,9 @@ GitHub recursive tree response: truncated=false. 25 tracked files, no binary/ima
 
 ### demo/sample_backlog.jsonl (5 lines)
 - **FACT:** Four JSONL records: Machine Learning Intern in Bengaluru with contact email, Senior Sales Director in Mumbai, Security Research Intern in Pune, and Software Engineer New Grad with Remote location. Each includes key, company/company_name, title, location, URL, posted/updated, description and fetched timestamp (lines 1–4).
-- **FACT:** Fifth line is blank; JSONL consumers ignore blank lines where they explicitly filter them, but supervisor.backlog parses every line without a blank-line guard. **INFERENCE:** Demo runner may raise JSONDecodeError on this trailing blank line because supervisor.backlog calls json.loads for each split line. Verify with runtime execution.
+- **FACT:** File ends with a newline after the fourth JSON record; Python splitlines() does not produce an extra blank record for a single trailing newline. Supervisor.backlog also explicitly skips whitespace-only lines (supervisor/supervisor.py:147–153), so this fixture does not exhibit the suspected blank-line parsing defect.
 - **FACT:** URLs/employer/contact data are illustrative example.com/sample values, not live job postings.
-- **[UNVERIFIED]:** Whether demo command currently succeeds with the trailing blank line; static control-flow suggests a likely issue.
+- **[UNVERIFIED]:** Demo command end-to-end success still requires execution; no runtime command was run.
 
 ### demo/sample_resume.md (3 lines)
 - **FACT:** Demo-only sample resume says Student, PyTorch image classifier with verified 90% accuracy, and FastAPI service on Raspberry Pi (lines 1–2).
