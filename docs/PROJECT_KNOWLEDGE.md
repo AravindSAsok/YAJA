@@ -125,7 +125,7 @@ GitHub recursive tree response: truncated=false. 25 tracked source-snapshot file
 - **FACT:** README states tests number 92 (line 105); this count is **[UNVERIFIED]** until test suite is read and run.
 - **FACT:** README's layout lists all Pi and agent modules and supervisor files; next items are more boards/scrapers and reply-rate statistics (lines 141–154).
 - **INFERENCE:** README is a useful high-level map but it is not authoritative for implementation. Several operational/security claims (e.g. Claude tool restrictions, no send endpoint, test count, cron cadence) need code/test corroboration in later batches.
-- **[UNVERIFIED]:** Exact README claims versus current code: cron schedules, collector board coverage, Claude sandbox semantics, Gmail draft-only guarantee, all 92 tests, and whether the claimed single-writer file ownership is enforced.
+- **[UNVERIFIED]:** Exact README claims versus current code: cron schedules, collector board coverage, Claude sandbox semantics, Gmail draft-only guarantee, and whether the claimed single-writer file ownership is enforced. README's 92-test count describes the pre-follow-up test snapshot; this branch has 95 test methods.
 
 ### agent/notify.py (42 lines)
 - **FACT — purpose/API:** Minimal ntfy client. Public functions `send(topic, title, body, server="https://ntfy.sh", click="")` and `poll(topic, server="https://ntfy.sh", get=_get_text)`; private `_get_text(url)`; constants `LIMIT=3900` (lines 1–42).
@@ -659,7 +659,7 @@ These cards provide a compact contract index for every one of the 25 source-snap
 - **Inputs:** Temporary directories/files, fixture jobs, fake HTTP/model/clock/runner functions and explicit configuration values.
 - **Outputs:** unittest assertions for collector adapters, digger, judge, rank, picks, tracker, eligibility, excerpts, Pi agent, supervisor, notifications and scheduling.
 - **Side effects:** Creates temporary test files/directories and invokes only injected fakes for most external boundaries; test execution was not performed in this audit.
-- **Path/lines:** `tests/test_pipeline.py:1–1098`; direct test runner at lines 1096–1098.
+- **Path/lines:** `tests/test_pipeline.py:1–1144`; direct test runner at lines 1142–1144.
 
 ## 13. Whole-repository literal search (requested token)
 
