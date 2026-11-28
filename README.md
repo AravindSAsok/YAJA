@@ -142,12 +142,18 @@ pi/judge.py               title-level yes/no filter
 pi/companies.json         starting list of boards (the agent updates this local copy)
 agent/eligibility.py      hard eligibility rules (batch year, CGPA)
 agent/rank.py             keyword pre-ranking
-agent/excerpt.py          picks which parts of a long posting Claude reads
-agent/picks.py            validates Claude's picks, builds the digest from real data
+agent/excerpt.py          selects compact posting excerpts for the reviewer
+agent/picks.py            validates reviewer picks and builds the digest from real data
 agent/tracker.py          one tracker: pipeline columns + my columns
 agent/notify.py           ntfy push
 supervisor/supervisor.py  the orchestrator
-supervisor/claude_task.md the reviewer's instructions
+supervisor/reviewer.py    API-backed laptop reviewer
+supervisor/claude_task.md provider-neutral reviewer instructions
+pi/usage.py               cross-process daily API call budget
+scripts/run_yaja.cmd      one-command Windows pipeline
+scripts/install_tasks.ps1 Windows Task Scheduler setup
+scripts/uninstall_tasks.ps1 remove the scheduled task
+docs/RUNBOOK.md           first-run and operations guide
 demo/                     sample data for --demo
 ```
 
