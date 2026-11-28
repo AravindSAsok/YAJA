@@ -2,6 +2,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import datetime
 from pathlib import Path
 
@@ -163,6 +164,36 @@ class LargeBoardTests(unittest.TestCase):
 
 
 class DiggerTests(unittest.TestCase):
+    def test_http_text_uses_the_declared_user_agent(self):
+        captured = {}
+
+        class Response:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def geturl(self):
+                return "https://example.com/"
+
+            def read(self, limit):
+                return b"page"
+
+        class Opener:
+            def open(self, request, timeout):
+                captured["request"] = request
+                captured["timeout"] = timeout
+                return Response()
+
+        with patch.object(digger, "public_url", return_value=True), \
+             patch.object(digger.urllib.request, "build_opener", return_value=Opener()):
+            url, body = digger.http_text("https://example.com/")
+
+        self.assertEqual((url, body), ("https://example.com/", "page"))
+        self.assertEqual(captured["request"].get_header("User-agent"), digger.UA)
+        self.assertEqual(captured["timeout"], 25)
+
     def test_bing_links_are_decoded_and_search_results_parsed(self):
         import base64
         enc = "a1" + base64.urlsafe_b64encode(b"https://www.razorpay.com/careers/").decode().rstrip("=")
@@ -710,6 +741,14 @@ class EligibilityTests(unittest.TestCase):
 
 
 class PiAgentTests(unittest.TestCase):
+    def test_ask_model_uses_the_declared_system_prompt(self):
+        message = "add location pune"
+        response = '{"actions": [{"type": "add_location", "word": "pune"}]}'
+        with patch.object(pi_agent.llm, "chat", return_value=response) as chat:
+            actions = pi_agent.ask_model(message)
+        self.assertEqual(actions, [{"type": "add_location", "word": "pune"}])
+        chat.assert_called_once_with(pi_agent.SYSTEM, message, max_tokens=300)
+
     def fake_fetch(self, source, slug):
         if (source, slug) == ("lever", "razorpay"):
             return [job("lv:razorpay:1")]
@@ -754,6 +793,14 @@ class PiAgentTests(unittest.TestCase):
 
 
 class JudgeTests(unittest.TestCase):
+    def test_run_uses_the_declared_time_limit_constant(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            self.write_backlog(d, [job("time-limit", "ML Intern")])
+            result = judge.run(d, ask=lambda title: "yes", clock=lambda: 0)
+            self.assertEqual(result["judged"], 1)
+            self.assertEqual(self.verdicts(d), {"time-limit": "yes"})
+
     def write_backlog(self, d, jobs):
         (d / "backlog.jsonl").write_text("".join(json.dumps(j) + "\n" for j in jobs), encoding="utf-8")
 
