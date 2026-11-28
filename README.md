@@ -151,3 +151,10 @@ demo/                     sample data for --demo
 ## Next
 - More boards, and per-company scrapers for companies without a public API.
 - Reply-rate stats per company and hook style, once there is a month of data.
+
+
+## Project docs
+
+- [Agent guide](AGENTS.md) — instructions and standing rules for coding agents.
+- [Project knowledge](docs/PROJECT_KNOWLEDGE.md) — source-audited architecture, file-by-file notes, data flows, configuration, tests, known issues, and open questions.
+- [Changelog](docs/CHANGELOG.md) — documentation and project change history.
