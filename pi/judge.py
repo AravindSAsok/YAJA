@@ -14,12 +14,15 @@ Run:  python3 judge.py [data_dir] [--limit 600]
 """
 import argparse
 import json
+import sys
 import time
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import llm  # noqa: E402
 undefinedMAX_SECONDS = 20 * 60  # the rest waits for the next run
 
 # The exact prompt that scored 44/45 on labelled titles (llm/bench.py). Re-run the benchmark if you change it.
