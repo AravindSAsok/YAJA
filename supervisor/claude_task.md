@@ -8,7 +8,7 @@ Read, in this order:
    use ONLY facts and numbers written there. Never invent experience.
 3. `candidates.md`: today's shortlist (pre-ranked by keywords, so expect some junk).
 4. `recent_updates.md`: what the user did with earlier picks (sent, skip, replied ...). Learn from skips.
-5. `pi_notes.md`: notes from the Pi collector. Lines with @claude need your attention.
+5. `pi_notes.md`: notes from the Pi collector. Lines with @reviewer need your attention.
 
 Then write these files:
 - `picks.json`: at most 10 jobs that genuinely fit a student / early-career ML or software candidate.
@@ -25,11 +25,11 @@ Then write these files:
   The supervisor drops any key or email that is not in the real data.
 - `state.md`: rewrite it (under 60 lines) with what you learned and what to do next time.
 - `schedule.md`: one line `next_wake: YYYY-MM-DDTHH:MM` (local time). Default: tomorrow 09:00.
-- `pi_inbox.md`: append one line starting `- [claude YYYY-MM-DD]` only if something must change. The Pi agent is
+- `pi_inbox.md`: append one line starting `- [reviewer YYYY-MM-DD]` only if something must change. The Pi agent is
   a small local model that can ONLY add a company, remove a company or add a location word, and it checks that
   a public Greenhouse/Lever/Ashby board exists before adding. Write plain requests like
   "add company Razorpay; remove company Druva". Its replies appear in pi_notes.md next time.
-- `chat.md`: append 2-5 lines summarising this run, prefixed with `- [claude]`.
+- `chat.md`: append 2-5 lines summarising this run, prefixed with `- [reviewer]`.
 
 Rules: do not create any other files. Do not copy job links or dates into your text; the supervisor
 adds them from the job data. If something looks broken, say so in chat.md instead of guessing.

@@ -1,7 +1,7 @@
 """Small stdlib-only multi-provider LLM client with automatic fallback.
 
 Configure keys in the environment or in a .env file at the repository root.
-Provider order: LLM_PROVIDERS=gemini,groq,openrouter
+Default provider: Gemini only; additional providers require explicit free-tier allowlisting
 """
 import json
 import os
@@ -9,6 +9,11 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+try:
+    from pi import usage  # package import from the laptop supervisor
+except ImportError:
+    import usage  # direct script import from the pi directory
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -66,7 +71,7 @@ def _gemini(system, user, max_tokens, timeout):
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         raise RuntimeError("GEMINI_API_KEY is not set")
-    model = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    model = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
     endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(model, safe="-._") + ":generateContent?key=" + urllib.parse.quote(key)
     payload = {
         "systemInstruction": {"parts": [{"text": system}]},
@@ -78,12 +83,17 @@ def _gemini(system, user, max_tokens, timeout):
 
 
 def chat(system, user, max_tokens=300, timeout=90):
-    """Call configured providers in order; try the next provider after any failure."""
+    """Call explicitly allowlisted free-tier providers; reserve each attempt against the shared daily cap."""
     _load_dotenv()
-    order = [p.strip().lower() for p in os.getenv("LLM_PROVIDERS", "gemini,groq,openrouter").split(",") if p.strip()]
+    order = [p.strip().lower() for p in os.getenv("LLM_PROVIDERS", "gemini").split(",") if p.strip()]
+    allowed = {p.strip().lower() for p in os.getenv("LLM_FREE_PROVIDERS", "gemini").split(",") if p.strip()}
     errors = []
     for provider in order:
+        if provider not in allowed:
+            errors.append(f"{provider}: blocked; not in LLM_FREE_PROVIDERS")
+            continue
         try:
+            usage.reserve_call(provider)
             if provider == "gemini":
                 answer = _gemini(system, user, max_tokens, timeout)
             elif provider in ("groq", "openrouter"):
@@ -95,7 +105,9 @@ def chat(system, user, max_tokens=300, timeout=90):
                 print(f"[llm] response from {provider}")
                 return answer
             errors.append(f"{provider}: empty response")
+        except usage.CallLimitError:
+            raise
         except Exception as exc:
             errors.append(f"{provider}: {type(exc).__name__}: {exc}")
-            print(f"[llm] {provider} failed; trying next provider")
+            print(f"[llm] {provider} failed; trying next allowlisted free provider")
     raise RuntimeError("All configured LLM providers failed. " + " | ".join(errors))

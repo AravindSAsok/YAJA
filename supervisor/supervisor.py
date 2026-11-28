@@ -24,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from agent import excerpt, notify, picks, rank, tracker  # noqa: E402
+from supervisor import reviewer  # noqa: E402
 
 WS_FILES = {"state.md": "# State\n(no runs yet)\n", "chat.md": "# Chat\n", "schedule.md": "",
             "my_updates.md": "# Write one line per job: <id> <sent|skip|applied|followed|replied|interview|rejected|offer> [- note]\n",
@@ -48,7 +49,7 @@ class Supervisor:
         self.cfg, self.ws = cfg, Path(ws)
         self.now = now or datetime.now()
         self.today = self.now.strftime("%Y-%m-%d")
-        self.runner = runner or self._run_claude
+        self.runner = runner or self._run_api
         self.ws.mkdir(parents=True, exist_ok=True)
         for name, default in WS_FILES.items():
             p = self.ws / name
@@ -253,17 +254,9 @@ class Supervisor:
     def follow_ups_delivered(self):
         (self.ws / "followups_sent.txt").write_text(self.today)
 
-    # ---------- Claude ----------
-    def _run_claude(self, prompt):
-        exe = shutil.which("claude")
-        if not exe:
-            raise RuntimeError("claude CLI not found on PATH")
-        cmd = [exe, "-p", prompt, "--model", self.cfg.get("claude_model", "sonnet"), "--permission-mode", "acceptEdits",
-               "--allowedTools", "Read", "Write", "Edit",
-               "--disallowedTools", "Bash", "PowerShell", "WebFetch", "WebSearch", "Agent", *DENY_RULES]
-        r = subprocess.run(cmd, cwd=self.ws, capture_output=True, text=True, encoding="utf-8",
-                           timeout=self.cfg.get("claude_timeout_s", 600))
-        return r.returncode, (r.stdout or "")[-2000:], (r.stderr or "")[-1000:]
+    # ---------- API reviewer ----------
+    def _run_api(self, _prompt):
+        return reviewer.run(ROOT / "supervisor" / "claude_task.md", self.ws)
 
     def prepare_context(self, jobs, short, notes):
         # A compact profile (about 3 KB) is read on every wake instead of the full master resume.
@@ -382,10 +375,11 @@ class Supervisor:
         chat_before = len((self.ws / "chat.md").read_text(encoding="utf-8").splitlines())
         try:
             rc, out, err = self.runner(prompt)
-            self.log("claude_done", rc=rc, out=out[-500:], err=err[-300:])
-        except subprocess.TimeoutExpired:
-            self.log("claude_timeout")
-            self.chat("Claude hit the time limit; partial work kept, picks checked as usual.")
+            self.log("reviewer_done", rc=rc, out=out[-500:], err=err[-300:])
+        except Exception as exc:
+            self.log("reviewer_failed", error=f"{type(exc).__name__}: {exc}"[:500])
+            self.chat(f"LLM reviewer failed: {type(exc).__name__}. No picks were assumed.")
+            raise
         (self.ws / "pi_notes_seen.txt").write_text(str(n_lines))
         if self.next_wake() <= self.now:  # Claude did not schedule itself: default to tomorrow
             self.set_next_wake((self.now + timedelta(days=1)).replace(hour=int(self.cfg.get("daily_time", "09:00")[:2]), minute=0))
@@ -440,9 +434,9 @@ def demo_runner(ws):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="job-agent laptop supervisor")
+    ap = argparse.ArgumentParser(description="YAJA laptop supervisor")
     ap.add_argument("--config", default=os.environ.get("JOB_AGENT_CONFIG", str(ROOT / "config.json")))
-    ap.add_argument("--force", action="store_true", help="wake Claude now (STOP file and daily cap still apply)")
+    ap.add_argument("--force", action="store_true", help="wake the API reviewer now (STOP file and daily caps still apply)")
     ap.add_argument("--demo", action="store_true", help="run on sample data with a fake Claude; touches nothing outside demo_ws")
     a = ap.parse_args()
     if a.demo:

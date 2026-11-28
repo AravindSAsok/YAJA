@@ -692,3 +692,29 @@ These cards provide a compact contract index for every one of the 25 source-snap
 - **Medium confidence:** Cross-file runtime sequencing and likely exception paths inferred from static call relationships.
 - **Low confidence / [UNVERIFIED]:** Actual test outcomes, live ATS/provider/ntfy compatibility, deployment schedules, installed versions, external outreach behavior, and operational concurrency.
 - No source code was changed; this follow-up changes documentation only.
+
+
+## 15. Implementation follow-up — API reviewer and Windows operations (2026-11-28)
+
+This section records the implementation branch, not a claim of successful laptop operation.
+
+### API-backed laptop reviewer
+- Added supervisor/reviewer.py. It sends the existing reviewer instructions plus state, profile, candidate, recent-update and Pi-note context through pi.llm. The model returns a JSON object; the module persists picks.json, bounded state/chat updates, a validated-format schedule line, and limited Pi inbox requests. The supervisor still passes picks through agent.picks.validate before tracker insertion.
+- supervisor/supervisor.py now selects the API reviewer by default. A reviewer exception is logged and re-raised so the top-level runner records a failed stage and can alert.
+- No Claude CLI is required for the default reviewer path. The old prompt filename is retained for compatibility, but its instructions are provider-neutral.
+
+### Provider safety and usage accounting
+- pi/llm.py now defaults to Gemini only. Other existing providers are skipped unless explicitly listed in both LLM_PROVIDERS and LLM_FREE_PROVIDERS.
+- pi/usage.py reserves each attempted API request in a shared date/provider counter protected by a Windows msvcrt or POSIX flock lock. Failed requests count toward LLM_MAX_CALLS_PER_DAY (default 50). The default state file is pi/data/llm_usage.json; YAJA_DATA_DIR can select another shared data directory.
+- This allowlist prevents unintended provider fallback; it cannot inspect an API account's billing configuration or guarantee that an operator-selected model remains free. Verify provider/model quota and billing settings independently.
+
+### Windows daily runner
+- scripts/run_yaja.py runs collector, digger, collector refresh, title judge, constrained inbox agent, and supervisor sequentially under logs/yaja.lock. It records per-stage status, counts, provider usage, errors, timestamps and overall status in logs/last_run.json, and appends console output to logs/yaja-YYYY-MM-DD.log.
+- The runner stops before stages when workspace/STOP exists, rotates dated yaja logs older than 14 days, and sends one failure alert per day or one no-new-jobs alert after three consecutive successful daily runs when ntfy_topic is configured.
+- scripts/run_yaja.cmd is the Windows entry point. scripts/install_tasks.ps1 and scripts/uninstall_tasks.ps1 create/remove a daily interactive-user task with StartWhenAvailable and three 15-minute failure retries.
+- docs/RUNBOOK.md covers first run, healthy log shape, key/quota errors, no jobs, locks, pause/stop, and rollback.
+
+### Verification limits
+- Static review only. No Windows laptop, real API key, Task Scheduler, or live provider account was exercised in this implementation environment.
+- The offline test suite was not modified or run. Syntax/runtime integration, free-tier account status, ntfy delivery, and multi-day success remain [UNVERIFIED].
+- Do not create v1-running until the scheduled pipeline has run successfully for several consecutive days on the user's laptop and has produced a usable shortlist without silent failures.

@@ -93,42 +93,45 @@ flowchart LR
 - Claude is told to use only facts marked *Verified* in my resume audit.
 
 ## Run it
+
+Windows first-time setup:
+
+1. Install Python 3.10+ and Git. No pip packages are required.
+2. Copy `.env.example` to `.env` and add your free-tier LLM API key (Gemini is enabled by default).
+3. Copy `config.example.json` to `config.json`. Set your profile and Windows paths. For single-laptop mode, keep `local_data_dir` as `./pi/data` and leave `pi_host` / `pi_data_dir` empty.
+4. Run `scripts\\run_yaja.cmd` once and inspect `logs/last_run.json`.
+5. To schedule daily runs, open PowerShell in the repository and run `powershell -ExecutionPolicy Bypass -File .\\scripts\\install_tasks.ps1`.
+
+Run manually:
+
+```bat
+scripts\\run_yaja.cmd
+py -3 -m supervisor.supervisor --demo
 ```
-python -m supervisor.supervisor --demo     # sample data, fake reviewer, touches nothing else
-python -m unittest discover -s tests       # 92 tests
+
+The daily launcher runs the existing pipeline in order: collector, company digger, collector refresh, title judge, constrained inbox agent, then the laptop supervisor/API reviewer. It uses one cross-process lock, writes `logs/yaja-YYYY-MM-DD.log` and `logs/last_run.json`, records provider-call usage, and removes dated logs older than 14 days. The Windows task runs only while you are logged in, catches up after sleep when possible, and retries failures three times at 15-minute intervals.
+
+To uninstall the scheduled task:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\\scripts\\uninstall_tasks.ps1
 ```
-Real setup (single-machine mode): copy `.env.example` to `.env`, add your provider keys, then copy `config.example.json` to `config.json` (gitignored; set your profile and paths). The default `local_data_dir` is `./pi/data`, so the supervisor reads and writes the same local data directory as the collector and agents.
 
-On Linux, create the data directory and schedule the scripts with cron (adjust the repository path):
-```
-mkdir -p pi/data
-15 */6 * * * cd /path/to/YAJA && python3 pi/fetch_jobs.py pi/data >> pi/data/cron.log 2>&1
-*/30 * * * * cd /path/to/YAJA && python3 pi/pi_agent.py pi/data >> pi/data/cron.log 2>&1
-40 3 * * * cd /path/to/YAJA && python3 pi/digger.py pi/data --discover --max 12 >> pi/data/digger_run.log 2>&1
-45 */6 * * * cd /path/to/YAJA && flock -n /tmp/yaja-judge.lock python3 pi/judge.py pi/data >> pi/data/cron.log 2>&1
-*/30 * * * * cd /path/to/YAJA && python3 -m supervisor.supervisor >> pi/data/supervisor.log 2>&1
-```
-No Raspberry Pi, SSH or local model server is required in this mode. Remote Pi mode remains available by setting `pi_host` and `pi_data_dir` instead of `local_data_dir`.
+### LLM API setup (no Raspberry Pi, local model, or Claude CLI)
 
-### LLM API setup (no Raspberry Pi or local model required)
+The collector uses public job-board endpoints. The digger, title judge, constrained inbox agent and laptop reviewer use the standard-library-only client in `pi/llm.py`. The laptop reviewer sends the existing review context to your configured LLM API and parses a JSON response; deterministic code still validates picks against real job records. No email or application is sent automatically.
 
-The Pi agent, judge and digger now use `pi/llm.py`, a standard-library-only API client.
-It tries providers in the order configured by `LLM_PROVIDERS` and automatically falls back when a key is
-missing, a provider is rate-limited, or a request fails.
+Default safety settings in `.env.example`:
 
-1. Copy `.env.example` to `.env` in the repository root.
-2. Add one or more keys: `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`.
-3. Optionally change `LLM_PROVIDERS` and the model variables in `.env`.
-4. Run the Python scripts as usual. No llama.cpp server or Raspberry Pi is needed.
+- `LLM_PROVIDERS=gemini` and `LLM_FREE_PROVIDERS=gemini`: Gemini only; no silent paid-provider fallback.
+- `LLM_MAX_CALLS_PER_DAY=50`: shared daily cap across every YAJA LLM call. Failed attempts count too.
+- `YAJA_JUDGE_LIMIT=25`: maximum new title-judge requests in one daily run; unjudged jobs remain for later runs.
 
-Default order: Gemini -> Groq -> OpenRouter. Set `LLM_PROVIDERS=groq,gemini,openrouter` to change it.
-The client uses only Python's standard library. Never commit `.env`; it is gitignored.
+Groq and OpenRouter are supported by the existing client but disabled by default. Only add a provider to both `LLM_PROVIDERS` and `LLM_FREE_PROVIDERS` after confirming that your account and selected model are currently free. OpenRouter can route to paid models; do not enable it with an unverified model. The software allowlist prevents accidental fallback to providers you have not enabled, but cannot override the billing settings of an API account.
 
-The collector and API-backed agents can all run on one always-on laptop or VPS. For scheduled jobs on Linux,
-use cron; on Windows, use Task Scheduler. The machine must be online when a scheduled run is due.
+### Pause and stop
 
-In the ntfy app, subscribe to your `ntfy_topic` to get the digest. To reply from the phone, also subscribe to
-`ntfy_reply_topic` (a different random name) and publish lines such as `3 sent` to it.
+Create a file named `STOP` inside the configured workspace to pause the whole pipeline before any stages run. Remove it to resume. To stop/disable the Windows schedule, run the uninstall script above or use `schtasks /End /TN "YAJA Daily"` and `schtasks /Change /TN "YAJA Daily" /Disable`.
 
 ## Layout
 ```
@@ -139,12 +142,18 @@ pi/judge.py               title-level yes/no filter
 pi/companies.json         starting list of boards (the agent updates this local copy)
 agent/eligibility.py      hard eligibility rules (batch year, CGPA)
 agent/rank.py             keyword pre-ranking
-agent/excerpt.py          picks which parts of a long posting Claude reads
-agent/picks.py            validates Claude's picks, builds the digest from real data
+agent/excerpt.py          selects compact posting excerpts for the reviewer
+agent/picks.py            validates reviewer picks and builds the digest from real data
 agent/tracker.py          one tracker: pipeline columns + my columns
 agent/notify.py           ntfy push
 supervisor/supervisor.py  the orchestrator
-supervisor/claude_task.md the reviewer's instructions
+supervisor/reviewer.py    API-backed laptop reviewer
+supervisor/claude_task.md provider-neutral reviewer instructions
+pi/usage.py               cross-process daily API call budget
+scripts/run_yaja.cmd      one-command Windows pipeline
+scripts/install_tasks.ps1 Windows Task Scheduler setup
+scripts/uninstall_tasks.ps1 remove the scheduled task
+docs/RUNBOOK.md           first-run and operations guide
 demo/                     sample data for --demo
 ```
 
