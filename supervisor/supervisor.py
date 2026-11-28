@@ -379,6 +379,7 @@ class Supervisor:
         except Exception as exc:
             self.log("reviewer_failed", error=f"{type(exc).__name__}: {exc}"[:500])
             self.chat(f"LLM reviewer failed: {type(exc).__name__}. No picks were assumed.")
+            raise
         (self.ws / "pi_notes_seen.txt").write_text(str(n_lines))
         if self.next_wake() <= self.now:  # Claude did not schedule itself: default to tomorrow
             self.set_next_wake((self.now + timedelta(days=1)).replace(hour=int(self.cfg.get("daily_time", "09:00")[:2]), minute=0))
