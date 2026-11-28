@@ -20,8 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-LLM_URL = "http://127.0.0.1:8080/v1/chat/completions"
-MAX_SECONDS = 20 * 60  # the rest waits for the next run
+undefinedMAX_SECONDS = 20 * 60  # the rest waits for the next run
 
 # The exact prompt that scored 44/45 on labelled titles (llm/bench.py). Re-run the benchmark if you change it.
 SYSTEM = """You screen job titles for a 3rd-year computer science student (graduating 2028) who wants
@@ -34,14 +33,8 @@ Answer "yes" only if BOTH are true:
 Reply with one word: yes or no."""
 
 
-def ask_model(title, url=LLM_URL):
-    body = json.dumps({"messages": [{"role": "system", "content": SYSTEM},
-                                    {"role": "user", "content": "Title: " + title}],
-                       "temperature": 0, "max_tokens": 8,
-                       "chat_template_kwargs": {"enable_thinking": False}}).encode()
-    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        return json.load(r)["choices"][0]["message"]["content"]
+def ask_model(title):
+    return llm.chat(SYSTEM, "Title: " + title, max_tokens=8)
 
 
 def read_jsonl(path):
