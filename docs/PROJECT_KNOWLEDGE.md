@@ -10,14 +10,14 @@ GitHub recursive tree response: truncated=false. 25 tracked files, no binary/ima
 |---:|---|---|---|
 | 1 | .env.example | READ | 1 |
 | 2 | .gitignore | READ | 1 |
-| 3 | README.md | TODO | 2 |
+| 3 | README.md | READ | 2 |
 | 4 | agent/__init__.py | READ | 1 |
 | 5 | agent/eligibility.py | READ | 1 |
 | 6 | agent/excerpt.py | READ | 1 |
-| 7 | agent/notify.py | TODO | 2 |
-| 8 | agent/picks.py | TODO | 2 |
-| 9 | agent/rank.py | TODO | 2 |
-| 10 | agent/tracker.py | TODO | 2 |
+| 7 | agent/notify.py | READ | 2 |
+| 8 | agent/picks.py | READ | 2 |
+| 9 | agent/rank.py | READ | 2 |
+| 10 | agent/tracker.py | READ | 2 |
 | 11 | config.example.json | READ | 1 |
 | 12 | demo/sample_backlog.jsonl | TODO | 3 |
 | 13 | demo/sample_resume.md | TODO | 3 |
@@ -34,7 +34,7 @@ GitHub recursive tree response: truncated=false. 25 tracked files, no binary/ima
 | 24 | supervisor/supervisor.py | READ | 1 |
 | 25 | tests/test_pipeline.py | TODO | 4 |
 
-**Batch plan:** Batch 1 (10 files: config, entrypoint, supervisor prompt, package initializers, first core utilities) complete. Batch 2: README and remaining agent modules (5 files). Batch 3: Pi modules and data/seed files (8 files). Batch 4: demo fixtures and test suite (3 files), then synthesis. This order keeps config/entrypoints ahead of core, Pi data, and tests.
+**Batch plan:** Batch 1 (10 files: config, entrypoint, supervisor prompt, package initializers, first core utilities) complete. Batch 2 (5 files: README and remaining agent modules) complete. Batch 3: Pi modules and data/seed files (8 files). Batch 4: demo fixtures and test suite (3 files), then synthesis. This order keeps config/entrypoints ahead of core, Pi data, and tests.
 
 ## 2. Batch 1 findings
 
@@ -112,3 +112,59 @@ GitHub recursive tree response: truncated=false. 25 tracked files, no binary/ima
 - [UNVERIFIED] Tracker CSV schema/status vocabulary, pick validation, ranking behavior, notification HTTP details, test coverage.
 - [UNVERIFIED] External outreach module interface and Google OAuth implementation (not in tracked tree).
 - [UNVERIFIED] Actual scheduling/deployment and installed Python, Claude CLI, and scp versions.
+
+
+## 4. Batch 2 findings
+
+### README.md (154 lines)
+- **FACT:** Describes YAJA as a multi-agent job discovery and application-support system focused on internships and early-career roles. It documents the collector, API-backed agent, digger, title judge, laptop supervisor, Claude reviewer, and human phone workflow (lines 1–48).
+- **FACT:** README architecture depicts the collector fetching public job-board APIs, agent/digger updating companies, judge generating title verdicts, supervisor generating candidates, Claude returning picks/state/schedule, and ntfy phone notifications/replies (lines 13–34).
+- **FACT:** Design principles include small bounded candidate excerpts, file-based state, model-generated judgment but source-grounded job metadata, public APIs before scraping, cheap keyword pre-ranking, deterministic eligibility checks, no automatic email sending, title-only judge, follow-up reminders, and separate ntfy reply topic (lines 50–87).
+- **FACT:** Safety documentation includes STOP file, Claude restricted to Read/Write/Edit, protected credential paths, gitignored runtime/config data, hard timeout and max-four daily wakes, logging, and resume evidence restrictions (lines 89–101).
+- **FACT:** Documented commands: `python -m supervisor.supervisor --demo`; `python -m unittest discover -s tests`; Linux cron examples for collector, Pi agent, digger, judge, supervisor; single-machine and remote-Pi configuration; provider setup using .env (lines 103–139).
+- **FACT:** README states tests number 92 (line 105); this count is **[UNVERIFIED]** until test suite is read and run.
+- **FACT:** README's layout lists all Pi and agent modules and supervisor files; next items are more boards/scrapers and reply-rate statistics (lines 141–154).
+- **INFERENCE:** README is a useful high-level map but it is not authoritative for implementation. Several operational/security claims (e.g. Claude tool restrictions, no send endpoint, test count, cron cadence) need code/test corroboration in later batches.
+- **[UNVERIFIED]:** Exact README claims versus current code: cron schedules, collector board coverage, Claude sandbox semantics, Gmail draft-only guarantee, all 92 tests, and whether the claimed single-writer file ownership is enforced.
+
+### agent/notify.py (42 lines)
+- **FACT — purpose/API:** Minimal ntfy client. Public functions `send(topic, title, body, server="https://ntfy.sh", click="")` and `poll(topic, server="https://ntfy.sh", get=_get_text)`; private `_get_text(url)`; constants `LIMIT=3900` (lines 1–42).
+- **FACT — dependencies:** Standard library `json`, `urllib.parse`, `urllib.request`. No third-party package, env var, database, or local persistence.
+- **FACT — send behavior:** UTF-8 encodes body; truncates over 3900 bytes while decoding with errors ignored and appends a note directing to digest.md; sets ASCII Title and Tags headers; includes Click header only for http(s) links and percent-encodes unsafe characters; POSTs to `{server}/{topic}` with 20-second timeout; returns HTTP status (10–25).
+- **FACT — poll behavior:** GETs `{server}/{topic}/json?poll=1&since=all`; reads at most 500,000 bytes; splits newline-delimited JSON; ignores malformed JSON; returns (id,message) pairs only for event=message (28–42).
+- **FACT — errors:** urllib HTTP/network/timeouts propagate from send and _get_text; JSON decode errors in individual poll lines are ignored. Supervisor catches exceptions around notification operations.
+- **INFERENCE — risks:** Topic is a bearer-like secret as module docstring says; URLs are assembled directly from server/topic without explicit validation. Byte truncation is UTF-8-safe via ignore, but the appended suffix can make the final payload exceed LIMIT slightly. Poll cap can truncate a large response. [UNVERIFIED] Whether ntfy's current API/header semantics match the installed service behavior.
+
+### agent/picks.py (102 lines)
+- **FACT — purpose/API:** Validates Claude-proposed picks against candidate map and formats digest/notifications. Public functions: `validate(raw_text,candidates)`, `show_date(posted)`, `follow_up_lines(due)`, `digest(rows,today,extra_lines=())`, `messages(rows,today)`; private `_headline`, `_details`; constants `MAX_PICKS=10`, `EMAIL`, `REPLY_HELP` (1–102).
+- **FACT — dependencies:** Standard library json and re only. No environment, DB, filesystem, or network calls.
+- **FACT — validation:** Parses JSON; malformed JSON returns no picks plus a problem. Reads dict key "picks" or defaults to empty; requires candidate key to exist; drops unknown keys, duplicate keys, and empty hooks; accepts contact email only if regex-valid and literal email occurs in candidate description; otherwise strips email and records problem; returns at most 10 records with key/why/hook/contact_name/contact_email (13–43).
+- **FACT — formatting:** Missing posted date becomes "date not listed"; follow-up text identifies waiting tracker rows and suggests replying followed; digest contains title/location/date, why, draft status, URL, and reply instructions; phone messages comprise a summary plus one notification per pick (46–102).
+- **INFERENCE — validation edge risks:** The validator assumes each pick is mapping-like; a non-object item can raise AttributeError. An unhashable key can raise TypeError during dictionary membership. A malformed top-level "picks" value can raise TypeError. These are malformed-model-output robustness gaps, not proven exploitable externally.
+- **[UNVERIFIED]:** Exact alignment with Claude prompt and tests.
+
+### agent/rank.py (105 lines)
+- **FACT — purpose/API:** Cheap keyword pre-ranking before Claude review. Public `score(job)`, `too_old(job,today,max_age_days)`, `shortlist(jobs,exclude_keys,n=30,profile=None,verdicts=None,today=None,max_age_days=30,applied_companies=())`; private `_same_posting(job)`; constants POSITIVE, GRAD_TERMS, INTERN_WORD, NEGATIVE, YEARS (1–105).
+- **FACT — dependencies:** Standard library re and datetime.date; internal `agent.eligibility`, `agent.tracker`; imports `is_internship` from `pi.fetch_jobs` (5–7).
+- **FACT — scoring:** Positive terms score title at 3x or description at 1x; intern matching uses word-boundary regex; graduate/new-grad bonus applies only when title also contains intern; title-only negative terms penalize senior/non-target roles; experience-year regex applies penalties (9–66).
+- **FACT — shortlist filters:** Excludes explicit keys, judge verdict "no", deterministic eligibility failures, non-internship jobs when profile.internships_only, postings older than max_age_days, and companies already applied to. Keeps only positive scores, sorts descending by score then posted date, de-duplicates same company/title/location/description, and returns first n (76–105).
+- **FACT — date behavior:** Missing/unreadable posted date is not considered old; max_age_days=None disables age filtering (68–74).
+- **INFERENCE — architectural coupling:** Agent ranking imports a predicate from Pi collector module, coupling domain ranking to data-collection implementation. Inspecting pi.fetch_jobs next will show whether this causes import side effects or circular dependencies.
+- **INFERENCE — ranking risks:** Keyword scoring is not semantic; terms can over/under-score context. Negative terms are title-only. Duplicate identity uses full normalized description and may fail to merge materially identical postings with different description text. Missing dates are retained by design.
+- **[UNVERIFIED]:** Weight calibration, intended role scope (README says internships/early-career), tests and actual collector import side effects.
+
+### agent/tracker.py (95 lines)
+- **FACT — purpose/API:** Single CSV job pipeline tracker. Public `company_id(name)`, `applied_companies(rows)`, `read(path)`, `write(path,rows)`, `next_id(rows)`, `parse_updates(text)`, `apply_updates(rows,updates,today)`, `follow_ups(rows,today,after_days)`; constants PIPE_COLS, YOUR_COLS, COLUMNS, STATUSES, WAITING, APPLIED, LINE (1–95).
+- **FACT — schema:** Columns are id,key,company,title,location,url,posted,picked_on,why,hook,draft,status,updated_on,notes. Pipeline columns are code/Claude-managed; status/updated_on/notes are user-managed by updates.
+- **FACT — status model:** statuses = sent, skip, applied, followed, replied, interview, rejected, offer. WAITING = sent/applied. APPLIED set includes applied/followed/replied/interview/rejected/offer, so any of those statuses excludes company from future shortlist.
+- **FACT — persistence:** read uses csv.DictReader; missing file returns empty list. write creates temp file in same parent directory, writes header/rows, then os.replace for atomic replacement (roughly lines 25–43). No DB or env vars.
+- **FACT — updates:** company_id lowercases and removes non-alphanumeric characters; parse_updates accepts one numeric ID + valid status + optional note; blank/comment lines ignored; apply_updates mutates matching rows, updates date, appends note with " | ", and reports unknown IDs (47–82).
+- **FACT — follow-ups:** only sent/applied rows considered; invalid/missing updated_on skipped; emits rows whose elapsed days >= after_days (85–95).
+- **INFERENCE — data integrity risks:** write assumes parent directory exists and doesn't clean up temp file if writing fails before os.replace. CSV duplicate IDs collapse in apply_updates lookup to last row. No concurrency lock is implemented here; README's one-writer assumption must be checked against runtime scheduling.
+- **[UNVERIFIED]:** CSV compatibility with external outreach tool, test coverage, behavior with malformed rows and concurrent processes.
+
+## 5. Batch 2 cross-file observations
+- **FACT:** The supervisor's tracker/status flow delegates CSV schema and status logic to agent.tracker, and message rendering to agent.picks.
+- **FACT:** Supervisor's ranking call uses agent.rank.shortlist; rank in turn calls eligibility, tracker, and Pi collector's is_internship predicate.
+- **INFERENCE:** A change to internship detection in Pi collector can change supervisor shortlist behavior even without editing agent/rank.py.
+- **[UNVERIFIED]:** Full end-to-end schema agreement among Claude prompt, picks validator, tracker rows, collector job records, and tests remains pending.
