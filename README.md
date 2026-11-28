@@ -99,13 +99,13 @@ Windows first-time setup:
 1. Install Python 3.10+ and Git. No pip packages are required.
 2. Copy `.env.example` to `.env` and add your free-tier LLM API key (Gemini is enabled by default).
 3. Copy `config.example.json` to `config.json`. Set your profile and Windows paths. For single-laptop mode, keep `local_data_dir` as `./pi/data` and leave `pi_host` / `pi_data_dir` empty.
-4. Run `scripts\\run_yaja.cmd` once and inspect `logs/last_run.json`.
-5. To schedule daily runs, open PowerShell in the repository and run `powershell -ExecutionPolicy Bypass -File .\\scripts\\install_tasks.ps1`.
+4. Run `scripts\run_yaja.cmd` once and inspect `logs/last_run.json`.
+5. To schedule daily runs, open PowerShell in the repository and run `powershell -ExecutionPolicy Bypass -File .\scripts\install_tasks.ps1`.
 
 Run manually:
 
 ```bat
-scripts\\run_yaja.cmd
+scripts\run_yaja.cmd
 py -3 -m supervisor.supervisor --demo
 ```
 
@@ -114,7 +114,7 @@ The daily launcher runs the existing pipeline in order: collector, company digge
 To uninstall the scheduled task:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\\scripts\\uninstall_tasks.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\uninstall_tasks.ps1
 ```
 
 ### LLM API setup (no Raspberry Pi, local model, or Claude CLI)
