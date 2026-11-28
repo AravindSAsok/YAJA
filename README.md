@@ -4,16 +4,16 @@ A small multi-agent system that finds internship and early-career roles for me, 
 actually fit my background, drafts outreach emails and pings my phone with a daily shortlist.
 
 **How it was built:** this project was built with Claude Code (Anthropic's coding agent), which wrote the code
-and tests. I set the goals, run it on my own laptop and Raspberry Pi, and use it for my own internship search.
+and tests. I set the goals and run it on one always-on laptop or VPS for my job search.
 Claude also runs inside the system as the reviewer described below.
 
-Two LLM agents (Claude and a small model on a Raspberry Pi) plus plain scripts, talking through files, with one human in charge:
+A reviewer (Claude) and API-backed agents (Gemini, Groq and OpenRouter with automatic fallback) plus plain scripts, with one human in charge:
 
 ```mermaid
 flowchart LR
-    subgraph Pi["Raspberry Pi 5 (always on)"]
+    subgraph Pi["Job runner (laptop / VPS)"]
         F[collector<br/>fetch_jobs.py, cron every 6h]
-        A[Pi agent<br/>local Qwen3-4B model, every 30 min]
+        A[Agent<br/>Gemini / Groq / OpenRouter API, every 30 min]
         A -- companies.json --> F
         G[digger<br/>daily: finds new job boards]
         G -- companies.json --> F
@@ -39,10 +39,10 @@ flowchart LR
 
 | Agent | Runs on | Job |
 |---|---|---|
-| **Collector** | Raspberry Pi | Pulls public job-board APIs every 6 hours, keeps new India / remote roles (only internships, with `internships_only` in its company list). Keeps working while the laptop is off. |
-| **Pi agent** | Raspberry Pi, local LLM | Reads Claude's requests ("add Meesho, drop Druva"), turns them into actions with a small local model (Qwen3-4B-Instruct via llama-server), and replies. Code checks every action: a company is added only if a real public board with jobs exists. It can never touch code. |
-| **Digger** | Raspberry Pi, code + local LLM | Finds job boards the company list does not know, by reading a company's own careers page. The model only names companies from search text and picks a careers link; a board is added only if the live board answers. Companies with fully custom career sites are not covered. |
-| **Judge** | Raspberry Pi, local LLM | A yes/no on each job title. Only an explicit "no" drops a job; if the model is down or unclear, the job stays in. |
+| **Collector** | Laptop / VPS | Pulls public job-board APIs every 6 hours, keeps new India / remote roles (only internships, with `internships_only` in its company list). Keeps working while the laptop is off. |
+| **Agent** | Laptop / VPS, API LLM | Reads Claude's requests ("add Meesho, drop Druva"), turns them into actions using Gemini, Groq or OpenRouter with automatic fallback, and replies. Code checks every action: a company is added only if a real public board with jobs exists. It can never touch code. |
+| **Digger** | Laptop / VPS, code + API LLM | Finds job boards the company list does not know, by reading a company's own careers page. The model only names companies from search text and picks a careers link; a board is added only if the live board answers. Companies with fully custom career sites are not covered. |
+| **Judge** | Laptop / VPS, API LLM | A yes/no on each job title. Only an explicit "no" drops a job; if the model is down or unclear, the job stays in. |
 | **Supervisor** | Laptop | Syncs with the Pi, merges my updates, decides when to wake Claude, checks Claude's output, updates the tracker, drafts emails, sends the digest. |
 | **Reviewer (Claude)** | Laptop, headless | Reads a short candidate profile and the shortlist, picks at most 10 real fits, writes a one-line reason and an email hook, keeps its own notes. |
 | **Me** | Phone | Reads the digest, sends drafts myself, replies `3 sent`, `7 skip`, `2 replied - call Friday` from the ntfy app (or in `my_updates.md`). |
@@ -68,9 +68,7 @@ flowchart LR
   `rejected`, `offer`). For a company applied to elsewhere, add a `tracker.csv` row with its name and `applied`.
 - **One notification per pick.** The phone gets a short summary, then each pick on its own, because a notification
   shows only the start of a long message. Tapping a pick opens the job. `digest.md` keeps the full text.
-- **The small model filters, it does not decide.** On 45 labelled titles, Qwen3-4B-Instruct scored 44 (the old
-  Qwen2 0.5B found none of the 11 good ones). On full postings it passed senior roles and invented reasons,
-  so it only ever sees titles.
+- **The title model filters, it does not decide.** It sees job titles only; Claude still reviews the shortlisted full postings. An unclear model response keeps the job in the pipeline.
 - **Follow-ups.** A job marked `sent` or `applied` with no update for 7 days (`followup_days`) shows up at the top
   of the day's message until I reply `<id> followed` or record an answer.
 - **Phone replies are data, not commands.** They go to a second private ntfy topic and must match the same strict
@@ -135,10 +133,10 @@ In the ntfy app, subscribe to your `ntfy_topic` to get the digest. To reply from
 ## Layout
 ```
 pi/fetch_jobs.py          collector (stdlib only)
-pi/pi_agent.py            Pi agent: local model + validated actions
+pi/pi_agent.py            API-backed agent: validated actions
 pi/digger.py              finds new job boards
 pi/judge.py               title-level yes/no filter
-pi/companies.json         starting list of boards (the Pi agent edits its own copy on the Pi)
+pi/companies.json         starting list of boards (the agent updates this local copy)
 agent/eligibility.py      hard eligibility rules (batch year, CGPA)
 agent/rank.py             keyword pre-ranking
 agent/excerpt.py          picks which parts of a long posting Claude reads
