@@ -39,3 +39,11 @@ A reliable, zero-cost personal job-discovery and review pipeline that runs on on
 - Automatic sending of emails or job applications.
 - Docker, web UI, databases, frameworks, paid services, or local LLM hosting.
 - Broad rewrites or unrelated refactoring.
+
+
+## Implementation status — 2026-11-28
+
+- Phase 1 code path: implemented on this branch. The laptop reviewer now calls the shared stdlib LLM client; Gemini is the only default allowlisted provider; every API attempt reserves against a shared daily cap. Existing collector, digger, judge, constrained inbox agent, ranking, tracker and notifications are retained.
+- Phase 2 tooling: implemented on this branch. The Windows launcher runs the existing stages under one cross-process lock, writes dated logs and last_run.json, rotates dated logs after 14 days, sends configured ntfy alerts for failures / three no-new-job days, and includes Task Scheduler install/uninstall scripts plus a runbook.
+- Not yet verified: actual Windows first run, Task Scheduler behavior, live API account free-tier/billing status, and several consecutive scheduled daily runs. The v1-running tag and operational done status must wait for that laptop evidence.
+- No test suite changes or test execution are included in this phase, per the requested scope. Static review only; runtime status remains [UNVERIFIED].
