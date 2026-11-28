@@ -99,17 +99,19 @@ flowchart LR
 python -m supervisor.supervisor --demo     # sample data, fake reviewer, touches nothing else
 python -m unittest discover -s tests       # 92 tests
 ```
-Real setup: copy `config.example.json` to `config.json` (gitignored; set your `profile` there), copy `pi/` to the Pi and add a cron line:
+Real setup (single-machine mode): copy `.env.example` to `.env`, add your provider keys, then copy `config.example.json` to `config.json` (gitignored; set your profile and paths). The default `local_data_dir` is `./pi/data`, so the supervisor reads and writes the same local data directory as the collector and agents.
+
+On Linux, create the data directory and schedule the scripts with cron (adjust the repository path):
 ```
-15 */6 * * * cd ~/job-agent && python3 fetch_jobs.py ~/job-agent/data >> ~/job-agent/data/cron.log 2>&1
-*/30 * * * * cd ~/job-agent && python3 pi_agent.py ~/job-agent/data >> ~/job-agent/data/cron.log 2>&1
-40 3 * * * cd ~/job-agent && python3 digger.py ~/job-agent/data --discover --max 12 >> ~/job-agent/data/digger_run.log 2>&1
-45 */6 * * * cd ~/job-agent && flock -n /tmp/job-agent-judge.lock python3 judge.py ~/job-agent/data >> ~/job-agent/data/cron.log 2>&1
+mkdir -p pi/data
+15 */6 * * * cd /path/to/YAJA && python3 pi/fetch_jobs.py pi/data >> pi/data/cron.log 2>&1
+*/30 * * * * cd /path/to/YAJA && python3 pi/pi_agent.py pi/data >> pi/data/cron.log 2>&1
+40 3 * * * cd /path/to/YAJA && python3 pi/digger.py pi/data --discover --max 12 >> pi/data/digger_run.log 2>&1
+45 */6 * * * cd /path/to/YAJA && flock -n /tmp/yaja-judge.lock python3 pi/judge.py pi/data >> pi/data/cron.log 2>&1
+*/30 * * * * cd /path/to/YAJA && python3 -m supervisor.supervisor >> pi/data/supervisor.log 2>&1
 ```
-then schedule the supervisor on the laptop every 30 minutes:
-```
-schtasks /create /tn job-agent /sc minute /mo 30 /tr "<repo>\run_supervisor.cmd"
-```
+No Raspberry Pi, SSH or local model server is required in this mode. Remote Pi mode remains available by setting `pi_host` and `pi_data_dir` instead of `local_data_dir`.
+
 ### LLM API setup (no Raspberry Pi or local model required)
 
 The Pi agent, judge and digger now use `pi/llm.py`, a standard-library-only API client.
