@@ -111,7 +111,7 @@ def alert(config, state_path, today, failed, no_new_jobs, log_path):
     if message:
         if not topic:
             with log_path.open("a", encoding="utf-8") as log:
-                log.write(f"ALERT (ntfy not configured): {message}\\n")
+                log.write(f"ALERT (ntfy not configured): {message}\n")
         else:
             try:
                 from agent.notify import send
