@@ -110,8 +110,22 @@ then schedule the supervisor on the laptop every 30 minutes:
 ```
 schtasks /create /tn job-agent /sc minute /mo 30 /tr "<repo>\run_supervisor.cmd"
 ```
-The Pi also needs a local OpenAI-style model server on `127.0.0.1:8080` (llama.cpp's `llama-server`; on a 4 GB Pi
-run it with `--cache-ram 0 -np 1`, or long prompts can run it out of memory).
+### LLM API setup (no Raspberry Pi or local model required)
+
+The Pi agent, judge and digger now use `pi/llm.py`, a standard-library-only API client.
+It tries providers in the order configured by `LLM_PROVIDERS` and automatically falls back when a key is
+missing, a provider is rate-limited, or a request fails.
+
+1. Copy `.env.example` to `.env` in the repository root.
+2. Add one or more keys: `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`.
+3. Optionally change `LLM_PROVIDERS` and the model variables in `.env`.
+4. Run the Python scripts as usual. No llama.cpp server or Raspberry Pi is needed.
+
+Default order: Gemini -> Groq -> OpenRouter. Set `LLM_PROVIDERS=groq,gemini,openrouter` to change it.
+The client uses only Python's standard library. Never commit `.env`; it is gitignored.
+
+The collector and API-backed agents can all run on one always-on laptop or VPS. For scheduled jobs on Linux,
+use cron; on Windows, use Task Scheduler. The machine must be online when a scheduled run is due.
 
 In the ntfy app, subscribe to your `ntfy_topic` to get the digest. To reply from the phone, also subscribe to
 `ntfy_reply_topic` (a different random name) and publish lines such as `3 sent` to it.
