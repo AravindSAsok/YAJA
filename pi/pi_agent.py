@@ -18,9 +18,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import fetch_jobs  # noqa: E402
+import llm  # noqa: E402
 
-LLM_URL = "http://127.0.0.1:8080/v1/chat/completions"
-SYSTEM = """You turn messages into JSON actions. Reply with JSON only, no prose.
+undefinedSYSTEM = """You turn messages into JSON actions. Reply with JSON only, no prose.
 Allowed actions:
   {"type": "add_company", "name": "<company name>"}
   {"type": "remove_company", "name": "<company name>"}
@@ -35,13 +35,8 @@ Example: "stop watching Druva, it never has student roles. Watch jobs in Kolkata
 -> {"actions": [{"type": "remove_company", "name": "Druva"}, {"type": "add_location", "word": "kolkata"}]}"""
 
 
-def ask_model(message, url=LLM_URL):
-    body = json.dumps({"messages": [{"role": "system", "content": SYSTEM},
-                                    {"role": "user", "content": message}],
-                       "temperature": 0, "max_tokens": 300}).encode()
-    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        text = json.load(r)["choices"][0]["message"]["content"]
+def ask_model(message):
+    text = llm.chat(SYSTEM, message, max_tokens=300)
     m = re.search(r"\{.*\}", text, re.S)
     return json.loads(m.group(0)).get("actions", []) if m else []
 
