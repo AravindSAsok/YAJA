@@ -97,6 +97,8 @@ def alert(config, state_path, today, failed, no_new_jobs, log_path):
     if failed and state.get("failure_alert_date") != today:
         message = "YAJA run failed. Check logs/last_run.json and today's yaja log."
         state["failure_alert_date"] = today
+        state["no_jobs_streak"] = 0
+        state["no_jobs_alerted"] = False
     elif no_new_jobs:
         if state.get("last_no_jobs_date") != today:
             state["no_jobs_streak"] = int(state.get("no_jobs_streak", 0)) + 1
