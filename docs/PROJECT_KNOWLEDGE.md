@@ -32,9 +32,9 @@ GitHub recursive tree response: truncated=false. 25 tracked files, no binary/ima
 | 22 | supervisor/__init__.py | READ | 1 |
 | 23 | supervisor/claude_task.md | READ | 1 |
 | 24 | supervisor/supervisor.py | READ | 1 |
-| 25 | tests/test_pipeline.py | TODO | 4 |
+| 25 | tests/test_pipeline.py | READ | 4 |
 
-**Batch plan:** Batch 1 (10 files: config, entrypoint, supervisor prompt, package initializers, first core utilities) complete. Batch 2 (5 files: README and remaining agent modules) complete. Batch 3 (7 Pi-side modules/data files) complete. Batch 4: demo fixtures and test suite (3 files), then synthesis. This order keeps config/entrypoints ahead of core, Pi data, and tests.
+**Batch plan:** Batch 1 (10 files: config, entrypoint, supervisor prompt, package initializers, first core utilities) complete. Batch 2 (5 files: README and remaining agent modules) complete. Batch 3 (7 Pi-side modules/data files) complete. Batch 4 (3 files: demo fixtures and test suite) complete. All 25 tracked files have now been inspected. This order keeps config/entrypoints ahead of core, Pi data, and tests.
 
 ## 2. Batch 1 findings
 
@@ -253,3 +253,182 @@ GitHub recursive tree response: truncated=false. 25 tracked files, no binary/ima
 - **INFERENCE:** These three migration-like defects likely indicate a broad find/replace or rename regression, but the cause cannot be established from current source alone.
 - **[UNVERIFIED]:** Whether current main has tests that catch these defects; test suite is next batch.
 
+
+
+## 8. Batch 4 findings — fixtures and tests
+
+### demo/sample_backlog.jsonl (5 lines)
+- **FACT:** Four JSONL records: Machine Learning Intern in Bengaluru with contact email, Senior Sales Director in Mumbai, Security Research Intern in Pune, and Software Engineer New Grad with Remote location. Each includes key, company/company_name, title, location, URL, posted/updated, description and fetched timestamp (lines 1–4).
+- **FACT:** Fifth line is blank; JSONL consumers ignore blank lines where they explicitly filter them, but supervisor.backlog parses every line without a blank-line guard. **INFERENCE:** Demo runner may raise JSONDecodeError on this trailing blank line because supervisor.backlog calls json.loads for each split line. Verify with runtime execution.
+- **FACT:** URLs/employer/contact data are illustrative example.com/sample values, not live job postings.
+- **[UNVERIFIED]:** Whether demo command currently succeeds with the trailing blank line; static control-flow suggests a likely issue.
+
+### demo/sample_resume.md (3 lines)
+- **FACT:** Demo-only sample resume says Student, PyTorch image classifier with verified 90% accuracy, and FastAPI service on Raspberry Pi (lines 1–2).
+- **FACT:** No personal user resume or secrets are present.
+- **[UNVERIFIED]:** Whether the sample content is sufficient for all prompt instructions; no live Claude run performed.
+
+### tests/test_pipeline.py (1,098 lines)
+- **FACT — structure:** One unittest module, 30 test classes, 92 methods named `test_*`. README's count of 92 is correct as a static method count (tests/test_pipeline.py:1–1098; README.md:105).
+- **FACT — imports:** Standard library json, sys, tempfile, unittest, datetime, pathlib; imports all agent modules, Pi digger/judge/fetch_jobs/pi_agent, and Supervisor (1–16). No third-party test dependency declared in this file.
+- **FACT — execution:** `python -m unittest discover -s tests` per README; module also supports direct unittest.main() (1096–1098).
+- **FACT — areas tested:** Board normalization and location filtering; dedupe and per-board failure; Workday facets/pagination; SmartRecruiters/Oracle/Amazon hydration; 429 retry/caps; digger URL parsing/SSRF guard/board detection/validation/budget; rank and internship filters; pick validation; tracker updates; excerpt clipping; eligibility; Pi action validation/idempotency; judge title dedupe/retry semantics; supervisor scheduling/cap/STOP/context/tracker; Claude deny rules; secret scrubbing; Pi sync timeout; ntfy polling/replies/digest splitting/click URLs; follow-ups; max-age; applied-company exclusion (25–1093).
+- **FACT — dependency injection:** Tests heavily inject fake fetchers, model functions, clocks, runners and HTTP functions, so most tests avoid live network/provider/Claude/Gmail/ntfy calls.
+- **FACT — test gap/bug interaction:** `JudgeTests.test_judges_each_job_once_and_asks_once_per_title` and other judge run tests call `judge.run` with backlog jobs. Current source references undefined `MAX_SECONDS` at judge.py:70; therefore these tests are expected to fail with NameError before assertions. This is a static conclusion, not an executed test result.
+- **FACT — untested visible paths:** No test class directly exercises `pi.llm.chat` provider order/fallback or real provider response parsing. The digger tests pass injected `fetch`, so they do not execute `http_text` and do not catch UA mismatch. PiAgentTests inject `ask`, so they do not execute ask_model and do not catch SYSTEM mismatch.
+- **INFERENCE — coverage limitation:** Tests focus on deterministic unit behavior and injected boundaries; they do not establish compatibility with current external ATS/ntfy/provider/Claude CLI APIs or real deployment scheduling.
+- **[UNVERIFIED]:** Actual test pass/fail report, Python version compatibility, coverage percentage, integration behavior and timing. No test command was executed because this audit used GitHub file access, not an executable clone.
+
+## 9. End-to-end architecture (source-derived)
+
+### What the project does
+- **FACT:** YAJA is a file-backed job discovery and candidate-review pipeline aimed by its current prompts/rules at student, internship and entry-level engineering/data opportunities (README.md:1–48; pi/judge.py:28–36; agent/rank.py; supervisor/claude_task.md).
+- **FACT:** It separates broad public job collection (Pi-side Python) from shortlist/review and user interaction (laptop-side supervisor). LLMs are used for title filtering, small company/link extraction actions, and final candidate judgment; deterministic code validates/filters and persists state.
+- **INFERENCE:** There are two operational nodes: a Raspberry Pi (collector/discovery/judge/inbox agent) and a laptop (supervisor/Claude/outreach/ntfy). Local-only mode exists via `local_data_dir` and `demo`, but actual deployment topology is configuration-dependent.
+
+### Stack and versions
+- **FACT:** Python source uses standard-library modules only for tracked runtime modules (imports enumerated above). No requirements file, pyproject.toml, setup.py, Pipfile or lockfile exists in the 25-file tree.
+- **FACT:** Integrations include public ATS HTTP APIs, Bing HTML search, Gemini/Groq/OpenRouter HTTP APIs, Claude CLI, scp, ntfy HTTP endpoints, and external outreach module.
+- **[UNVERIFIED]:** Exact Python version, OS, Raspberry Pi model, local inference server/model/version, Claude CLI version, scp version, and any runtime requirements of external outreach module. No dependency lockfile exists.
+
+### Architecture diagram
+
+```mermaid
+flowchart TD
+  subgraph PI["Pi-side jobs"]
+    C["companies.json + location_words"]
+    F["fetch_jobs.py: ATS collection"]
+    B["backlog.jsonl"]
+    D["digger.py: Bing + careers pages"]
+    S["digger_seed.txt"]
+    J["judge.py: title-only LLM verdict"]
+    V["verdicts.jsonl"]
+    A["pi_agent.py: Claude inbox actions"]
+    L["llm.py: Gemini / Groq / OpenRouter"]
+    O["pi_outbox.md / pi_log.jsonl"]
+    C --> F --> B
+    S --> D
+    D --> C
+    B --> J
+    J --> L
+    J --> V
+    A --> L
+    A --> C
+    A --> O
+    D --> O
+    F --> O
+  end
+  subgraph LAPTOP["Laptop-side supervisor"]
+    SY["supervisor.py: sync + merge updates"]
+    R["rank.py + eligibility.py + tracker.py"]
+    E["excerpt.py + candidates.md"]
+    CL["Claude CLI + claude_task.md"]
+    P["picks.py validation"]
+    T["tracker.csv / state files"]
+    N["notify.py -> ntfy"]
+    X["outreach subprocess (external module)"]
+    SY --> R --> E --> CL --> P --> T
+    T --> N
+    T --> X
+  end
+  B --> SY
+  V --> SY
+  O --> SY
+  SY -->|"pi_inbox.md"| A
+  N -->|"phone replies via ntfy"| SY
+```
+
+### Main flow, step by step
+1. **Collection:** `pi/fetch_jobs.py` reads `pi/companies.json`, calls public ATS endpoints, filters locations and optionally internships, hydrates list-only records subject to per-board caps, de-duplicates by key against `backlog.jsonl`, then appends jobs and operational notes.
+2. **Company discovery:** `pi/digger.py` uses Bing snippets/seeds, identifies a company's own career page, detects supported ATS links, fetches board listings to verify postings and India availability, then adds board config and state.
+3. **Title pre-filter:** `pi/judge.py` reads backlog, asks one LLM question per unseen title (reuses same-title verdicts), appends yes/no verdicts; unclear answers are not stored.
+4. **Sync:** laptop `Supervisor.pull_from_pi` copies backlog, Pi notes and verdicts from remote host via scp or local data directory; laptop can push `pi_inbox.md` back.
+5. **User/phone updates:** supervisor parses `my_updates.md`; optionally polls ntfy reply topic, parses status updates, updates CSV tracker, de-duplicates ntfy message IDs, and sends confirmation.
+6. **Eligibility/ranking:** supervisor excludes tracked/reviewed keys; rank applies explicit "no" verdict, eligibility rules, internship-only profile option, max age and applied-company filters; positive-score jobs are sorted and deduplicated; shortlist size comes from config.
+7. **Context preparation:** excerpts are clipped to configured character count while retaining beginning plus likely requirements; profile, recent tracker summary and Pi notes are written to Claude context.
+8. **Final review:** Claude CLI reads task prompt and context, writes picks/state/schedule/Pi inbox/chat files; no shell/web/agent tools are permitted in invocation args according to code.
+9. **Validation and tracking:** picks validator checks candidate keys, duplicate keys, hooks, email evidence and max 10 picks; accepted picks become tracker rows; all shown shortlist keys are marked reviewed.
+10. **Outreach/notifications:** configured external outreach subprocess can create Gmail drafts or mark drafts sent; supervisor creates digest and per-pick ntfy notifications and sends follow-up reminders.
+11. **Scheduling:** schedule.md stores next wake; hard cap of four supervisor wakes per day; zero picks can trigger retry based on retry gap/cutoff; STOP file halts processing.
+
+### Data models and persistence
+- **Job record:** key, company, title, location, url, posted, updated, description; optional company_name, fetched, level, posted_note, detail_url, detail_kind. No relational DB.
+- **Pi JSONL files:** backlog.jsonl, verdicts.jsonl, pi_log.jsonl; append-oriented records.
+- **Company config JSON:** location_words plus company records {name,source,slug}; digger mutates this config.
+- **Digger state JSON:** companies keyed by lowercase name with checked/status/detail; searches date/count.
+- **Laptop CSV tracker:** id,key,company,title,location,url,posted,picked_on,why,hook,draft,status,updated_on,notes.
+- **Supervisor workspace:** markdown files state/chat/schedule/candidates/digest/recent_updates/pi_notes/my_updates/pi_inbox/pi_outbox; JSON picks; marker files reviewed, phone_seen, followups_sent, Pi note line marker; JSONL log; CSV outreach contacts.
+- **[FACT]:** No database tables, migrations, SQL schema or ORM are present in the tracked repository.
+
+### Endpoints, webhooks, jobs and commands
+- **HTTP endpoints:** This is not a web server; there are no inbound HTTP routes or webhooks in the tracked code.
+- **Outbound HTTP:** Greenhouse boards API, Lever postings API, Ashby job board API, Workday CXS jobs/details, SmartRecruiters postings/details, Oracle recruitingCEJobRequisitions/details, Amazon search JSON, Bing search HTML, Gemini generateContent, Groq/OpenRouter chat completions, ntfy publish and JSON poll endpoints.
+- **CLI commands:** `python -m supervisor.supervisor [--config PATH] [--force] [--demo]`; `python3 pi/fetch_jobs.py [data_dir]`; `python3 pi/judge.py [data_dir] [--limit 600]`; `python3 pi/digger.py [data_dir] [--discover] [--only "A,B"] [--max 12]`; `python3 pi/pi_agent.py [data_dir]`; `python -m unittest discover -s tests`; Windows `run_supervisor.cmd`.
+- **Scheduled jobs:** README documents cron examples for collector, judge, digger, Pi agent and supervisor (README.md:103–139). Actual installed cron/Task Scheduler definitions are not tracked: [UNVERIFIED].
+- **Auth:** Public board/search APIs are unauthenticated in code; Gemini uses query-string API key; Groq/OpenRouter use bearer token; ntfy topic is topic-based capability; Claude CLI uses local CLI account; scp uses host's configured SSH authentication; external outreach handles Google OAuth outside this repo. No inbound route auth exists.
+
+### Environment variables and configuration
+- **LLM env:** LLM_PROVIDERS, GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL, OPENROUTER_API_KEY, OPENROUTER_MODEL, OPENROUTER_SITE, OPENROUTER_APP_NAME (pi/llm.py:43–101).
+- **Supervisor env:** JOB_AGENT_CONFIG (supervisor/supervisor.py:442–445).
+- **JSON config:** config.json (ignored, copied from config.example.json) keys documented above; Pi board config companies.json; optional digger state and local data directory.
+- **Secret handling:** .env, config.json, token/client JSON files and OAuth credentials are gitignored; supervisor scrubs selected Google sign-in/token fields in subprocess output. **INFERENCE:** Scrubbing is regex-based and cannot guarantee removal of every possible secret format.
+
+### Third-party integrations
+- Job boards: Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Oracle Recruiting, Amazon.
+- Search: Bing HTML results.
+- LLM API providers: Google Gemini, Groq, OpenRouter.
+- Local final reviewer: Claude CLI.
+- Notifications/replies: ntfy.
+- Remote transfer: scp/SSH.
+- Outreach: external `outreach` Python module and Google OAuth/Gmail, not included in this repo.
+
+### Install/run/test/build/deploy
+- **FACT:** No build system or package installer manifest is present. Standard library is used by the checked-in Python runtime code.
+- **Commands documented in README:** copy config.example.json to config.json and .env.example to .env; configure paths and providers; run `python -m supervisor.supervisor --demo`; run `python -m unittest discover -s tests`; schedule Pi and supervisor commands via cron as shown in README.md:103–139.
+- **[UNVERIFIED]:** Exact installation steps for Claude CLI, local model server, Pi OS, scp/SSH, outreach module, cron environment and Google OAuth. No deployment script/container is tracked.
+
+### Conventions and modification guidance
+- Keep collector output source-grounded; missing dates remain empty, never fabricated.
+- Preserve stable job keys and JSONL schema; update consumers/tests when changing fields.
+- Keep network/model boundaries injectable for deterministic tests.
+- Keep model tasks narrow; validate every model-generated action/pick in deterministic code.
+- Keep one writer per state file as documented in module docstrings; coordinate changes to ownership/merge behavior.
+- Do not add secrets or runtime state to Git; preserve .gitignore and protected-path rules.
+- Maintain tests in tests/test_pipeline.py; use unittest and temporary directories/fakes.
+- Treat supervisor/claude_task.md as runtime policy.
+- **[UNVERIFIED]:** No formal formatter, linter, type checker, naming convention, or CI workflow is present in the tracked file inventory.
+
+### Test coverage and gaps
+- 92 test methods exist statically; they exercise core parsing, filters, ranking, persistence, notification formatting, supervisor orchestration, and injected integration boundaries.
+- **[UNVERIFIED]:** No tests were executed, so pass/fail and coverage percentage are unknown.
+- Three confirmed name mismatches are not caught by tests as currently written: digger tests inject HTTP fetch; pi_agent tests inject model ask; judge tests exercise run and should fail due to undefined MAX_SECONDS.
+- No direct tests for provider fallback/real LLM response schema, actual ntfy server behavior, scp authentication, Claude CLI permission semantics, external outreach module, cron deployment, or live ATS compatibility.
+
+### Known issues, tech debt, risks
+1. **FACT — critical runtime defects:** undefinedUA/UA mismatch in digger.py:36,76; undefinedMAX_SECONDS/MAX_SECONDS in judge.py:26,70; undefinedSYSTEM/SYSTEM in pi_agent.py:23,39.
+2. **INFERENCE — demo fixture issue:** sample_backlog.jsonl has trailing blank line; supervisor.backlog parses all split lines with json.loads and does not skip blanks, so demo may fail during backlog load. Runtime verification required.
+3. **FACT:** duplicate company names exist in companies.json; board slugs are unique by source+slug.
+4. **FACT:** picks.validate assumes expected model JSON types; malformed nested structures can raise exceptions.
+5. **FACT:** external outreach module is absent from repo; supervisor invokes it as subprocess when configured.
+6. **INFERENCE:** digger DNS validation has a potential DNS rebinding/time-of-check/time-of-use gap because validation and connection resolution are separate.
+7. **FACT:** no DB, migrations, web server, endpoints, Dockerfile, dependency manifest, or CI config are in tracked tree.
+8. **[UNVERIFIED]:** real provider/ATS/ntfy/Claude CLI compatibility, deployment schedules, runtime OS/Python/model versions, concurrency behavior and actual test outcomes.
+
+### Open questions for maintainer
+1. What Python version and OS are actually used on Pi and laptop?
+2. Is Pi local inference served by llama-server? Which model/runtime/version and how is it started?
+3. Is the external `outreach` project maintained separately, and what exact CLI contract/version does it expose?
+4. Are cron/Task Scheduler definitions maintained outside this repository? Can they be added or documented?
+5. Is the intended audience still student/intern/new-grad only, or is YAJA being adapted for experienced roles?
+6. Are duplicate company-name entries intentional (e.g. multiple ATS sites), and should company names be normalized/uniqueness-checked?
+7. Should the demo sample backlog's trailing blank line be retained, or should the parser be robust to blank JSONL lines?
+8. Which Claude CLI permission flags/version are expected in production?
+9. Should malformed provider/model output be treated as recoverable and retried, or surfaced as an operator-visible error?
+10. What is the intended source of truth for company board configuration when digger and Pi agent both mutate companies.json?
+
+## 10. Audit limitations and confidence
+
+- All 25 tracked files in the inspected GitHub tree were fetched and inspected. No files were skipped.
+- No source files were changed. Only documentation files were created/updated on the documentation branch.
+- No local clone/runtime environment was available in this audit; tests and live integrations were not run.
+- Confidence: high for static module responsibilities, data formats and the three identifier defects; medium for cross-file end-to-end behavior inferred from static call paths; low/unverified for runtime, deployment, external service compatibility and non-repository integrations.
