@@ -33,7 +33,7 @@ sys.path.insert(0, str(HERE))
 import fetch_jobs  # noqa: E402
 import llm  # noqa: E402
 
-undefinedUA = "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+UA = "Mozilla/5.0 (X11; Linux aarch64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 SEARCHES_PER_DAY = 40
 RECHECK_DAYS = {"added": 365, "none": 21, "error": 3}
 INDIA_WORDS = ("india", "bengaluru", "bangalore", "mumbai", "pune", "delhi", "gurgaon", "gurugram", "hyderabad",

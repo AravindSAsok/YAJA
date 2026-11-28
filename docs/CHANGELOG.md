@@ -1,8 +1,13 @@
 # Changelog
 
-All entries below describe documentation changes made on branch `docs/project-knowledge`. No application source code was changed.
+Entries below record repository documentation and implementation changes, including branch-specific follow-ups.
 
 ## 2026-11-28
+
+- **What:** Fixed the three mismatched identifier declarations: `pi/pi_agent.py:23` (`SYSTEM`), `pi/judge.py:26` (`MAX_SECONDS`), and `pi/digger.py:36` (`UA`). Added three offline regression tests covering the previously broken prompt, time-limit and HTTP User-Agent paths. Updated project knowledge to mark the defects fixed on this branch.
+  - **Why:** Restore the three affected execution paths and prevent the same NameError regressions.
+  - **Files touched:** `pi/pi_agent.py`, `pi/judge.py`, `pi/digger.py`, `tests/test_pipeline.py`, `docs/PROJECT_KNOWLEDGE.md`, `docs/CHANGELOG.md`.
+  - **Behavior change:** The three affected paths now resolve their declared constants correctly. Tests use mocks and make no real API or network calls. Full test execution status remains [UNVERIFIED] until run.
 
 - **What:** Created the initial repository inventory and Batch 1 file-by-file audit notes.
   - **Why:** Establish a source-based baseline before major changes.

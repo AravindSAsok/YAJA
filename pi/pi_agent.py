@@ -20,7 +20,7 @@ sys.path.insert(0, str(HERE))
 import fetch_jobs  # noqa: E402
 import llm  # noqa: E402
 
-undefinedSYSTEM = """You turn messages into JSON actions. Reply with JSON only, no prose.
+SYSTEM = """You turn messages into JSON actions. Reply with JSON only, no prose.
 Allowed actions:
   {"type": "add_company", "name": "<company name>"}
   {"type": "remove_company", "name": "<company name>"}
