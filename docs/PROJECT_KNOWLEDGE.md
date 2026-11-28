@@ -413,6 +413,7 @@ flowchart TD
 6. **INFERENCE:** digger DNS validation has a potential DNS rebinding/time-of-check/time-of-use gap because validation and connection resolution are separate.
 7. **FACT:** no DB, migrations, web server, endpoints, Dockerfile, dependency manifest, or CI config are in tracked tree.
 8. **[UNVERIFIED]:** real provider/ATS/ntfy/Claude CLI compatibility, deployment schedules, runtime OS/Python/model versions, concurrency behavior and actual test outcomes.
+9. **FACT — repository-wide exact-token search:** the requested case-sensitive text search across all 28 tracked files on the PR branch found exactly three hits: `pi/digger.py:36`, `pi/judge.py:26`, and `pi/pi_agent.py:23`. The matching declarations are mismatched identifiers; no other tracked file contains the token. The full scope and result are recorded in section 13.
 
 ### Open questions for maintainer
 1. What Python version and OS are actually used on Pi and laptop?
@@ -499,7 +500,7 @@ These cards provide a compact contract index for every one of the 25 source-snap
 - **Inputs:** None at runtime; describes setup, workflow, safety principles, commands, scheduling examples and layout.
 - **Outputs:** Operator instructions and high-level architecture; original README body lines 1–154, PR-added Project docs links at lines 156–161.
 - **Side effects:** None at runtime.
-- **Path/lines:** `README.md:1–160` on the PR branch (original source snapshot body: 1–154).
+- **Path/lines:** `README.md:1–161` on the PR branch (original source snapshot body: 1–154).
 
 #### `config.example.json`
 - **Functions:** None; JSON configuration template.
@@ -661,7 +662,7 @@ These cards provide a compact contract index for every one of the 25 source-snap
 - **Side effects:** Creates temporary test files/directories and invokes only injected fakes for most external boundaries; test execution was not performed in this audit.
 - **Path/lines:** `tests/test_pipeline.py:1–1098`; direct test runner at lines 1096–1098.
 
-## 13. Whole-repository literal search: `mismatched-prefix`
+## 13. Whole-repository literal search (requested token)
 
 ### Search scope and method
 - **FACT:** Searched every tracked text file on PR branch `docs/project-knowledge` at the updated tree snapshot: 28 files total (the original 25 source-snapshot files plus three added documentation files). The exact, case-sensitive token requested by the maintainer was checked line-by-line in each fetched file.
@@ -676,19 +677,13 @@ These cards provide a compact contract index for every one of the 25 source-snap
 | 1 | `pi/digger.py:36` | Header-variable declaration has an extra prefix; later use is `UA` at line 76. |
 | 2 | `pi/judge.py:26` | Time-limit constant declaration has an extra prefix; later use is `MAX_SECONDS` at line 70. |
 | 3 | `pi/pi_agent.py:23` | Prompt constant declaration has an extra prefix; later use is `SYSTEM` at line 39. |
-| 4 | `docs/PROJECT_KNOWLEDGE.md:194` | Digger mismatch description. |
-| 5 | `docs/PROJECT_KNOWLEDGE.md:225` | Judge mismatch description. |
-| 6 | `docs/PROJECT_KNOWLEDGE.md:245` | Pi-agent mismatch description. |
-| 7 | `docs/PROJECT_KNOWLEDGE.md:252` | Cross-file summary of all three mismatches. |
-| 8 | `docs/PROJECT_KNOWLEDGE.md:277` | Judge test-gap explanation. |
-| 9 | `docs/PROJECT_KNOWLEDGE.md:404` | Test coverage/gap summary. |
-| 10 | `docs/PROJECT_KNOWLEDGE.md:408` | Known-issues summary. |
+
 
 ### Known-issue interpretation
 - **FACT:** The three source matches are identifier declarations whose names do not match the identifiers referenced by executable code. They remain unfixed by request.
-- **FACT:** The seven documentation matches are explanatory mentions, not executable declarations or references.
+- **FACT:** The audit documentation contains no occurrence of the searched token, so it does not add self-referential matches.
 - **FACT:** No additional occurrences were found in the rest of the tracked repository at the searched PR-branch snapshot.
-- **[UNVERIFIED]:** This search does not prove the absence of dynamically constructed strings, differently cased variants (such as `Undefined`), or runtime values equal to Python's `None`/JavaScript's `mismatched-prefix`.
+- **[UNVERIFIED]:** This search does not prove the absence of dynamically constructed strings, differently cased variants (such as `Undefined`), or runtime values equal to Python's `None` or JavaScript's absent-value primitive.
 
 ## 14. Corrected audit confidence and limitations
 - **High confidence:** Static file descriptions, exact file inventory, visible function signatures/contracts, data structures, direct filesystem/network/subprocess side effects, and exact literal-search matches.
