@@ -1,7 +1,7 @@
 """Small stdlib-only multi-provider LLM client with automatic fallback.
 
 Configure keys in the environment or in a .env file at the repository root.
-Provider order: LLM_PROVIDERS=gemini,groq,openrouter
+Default provider: Gemini only; additional providers require explicit free-tier allowlisting
 """
 import json
 import os
@@ -10,7 +10,10 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-import usage  # noqa: E402
+try:
+    from pi import usage  # package import from the laptop supervisor
+except ImportError:
+    import usage  # direct script import from the pi directory
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
