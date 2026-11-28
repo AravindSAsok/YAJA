@@ -1,10 +1,10 @@
-"""Pi judge: the local model's wide first filter on job titles.
+"""Title judge: the configured LLM API's wide first filter on job titles.
 
 It answers one question per title, "could this be an engineering / data role at student or entry level?".
-The laptop drops only an explicit "no"; Claude still judges everything else on the full posting.
-Titles only, on purpose: on full postings the 4B model passed senior roles and invented reasons.
+The laptop drops only an explicit "no"; the laptop API reviewer judges everything else on the full posting.
+Titles only, on purpose: on full postings a small model passed senior roles and invented reasons.
 
-Anything unclear (model down, odd answer) gets no verdict, so the job stays in and is retried later.
+Anything unclear (API down, odd answer) gets no verdict, so the job stays in and is retried later.
 
 Writes (one writer per file):
   data/verdicts.jsonl   {"key", "v": "yes"|"no", "title"}, appended
