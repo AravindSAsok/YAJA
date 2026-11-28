@@ -90,7 +90,7 @@ def cleanup_logs(log_dir, today):
             continue
 
 
-def alert(config, state_path, today, failed, no_new_jobs):
+def alert(config, state_path, today, failed, no_new_jobs, log_path):
     state = read_json(state_path, {})
     topic = config.get("ntfy_topic", "").strip()
     message = ""
@@ -98,7 +98,9 @@ def alert(config, state_path, today, failed, no_new_jobs):
         message = "YAJA run failed. Check logs/last_run.json and today's yaja log."
         state["failure_alert_date"] = today
     elif no_new_jobs:
-        state["no_jobs_streak"] = int(state.get("no_jobs_streak", 0)) + 1
+        if state.get("last_no_jobs_date") != today:
+            state["no_jobs_streak"] = int(state.get("no_jobs_streak", 0)) + 1
+            state["last_no_jobs_date"] = today
         if state["no_jobs_streak"] >= 3 and not state.get("no_jobs_alerted"):
             message = "YAJA has found no new jobs for 3 consecutive daily runs."
             state["no_jobs_alerted"] = True
@@ -106,12 +108,17 @@ def alert(config, state_path, today, failed, no_new_jobs):
         state["no_jobs_streak"] = 0
         state["no_jobs_alerted"] = False
     state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-    if message and topic:
-        try:
-            from agent.notify import send
-            send(topic, "YAJA alert", message)
-        except Exception as exc:
-            print(f"Alert delivery failed (logged only): {type(exc).__name__}: {exc}")
+    if message:
+        if not topic:
+            with log_path.open("a", encoding="utf-8") as log:
+                log.write(f"ALERT (ntfy not configured): {message}\\n")
+        else:
+            try:
+                from agent.notify import send
+                send(topic, "YAJA alert", message)
+            except Exception as exc:
+                with log_path.open("a", encoding="utf-8") as log:
+                    log.write(f"ALERT delivery failed: {type(exc).__name__}: {exc}\\n")
 
 
 def main():
@@ -160,9 +167,8 @@ def main():
                 log.flush()
                 try:
                     result = subprocess.run(command, cwd=ROOT, text=True, encoding="utf-8",
-                                             errors="replace", stdout=subprocess.PIPE,
+                                             errors="replace", stdout=log,
                                              stderr=subprocess.STDOUT, timeout=4 * 60 * 60)
-                    log.write(result.stdout or "")
                     record["stages"][name] = "success" if result.returncode == 0 else f"failed ({result.returncode})"
                     if result.returncode:
                         failed = True
@@ -187,7 +193,7 @@ def main():
             record["status"] = "failed" if failed else "success"
             log.write(f"\n===== STATUS: {record['status']} =====\n")
         last_path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-        alert(config, alert_path, stamp, failed, record["counts"]["new_jobs"] == 0 and not failed)
+        alert(config, alert_path, stamp, failed, record["counts"]["new_jobs"] == 0 and not failed, log_path)
         print(f"YAJA {record['status']}. Log: {log_path}")
         print(f"Jobs added: {record['counts']['new_jobs']}; provider calls today: {record['provider_calls'].get('total', 0)}")
         return 1 if failed else 0
