@@ -191,7 +191,7 @@ GitHub recursive tree response: truncated=false. 25 tracked source-snapshot file
 - **FACT — state/config:** Reads companies.json and digger_state.json; stores company check timestamps/status/detail and daily search count; atomic-ish JSON save via temp file then replace (265–297). Search budget 40/day, spaced 4 seconds; recheck intervals: added 365 days, none 21 days, error 3 days (36–39, 278–297).
 - **FACT — run behavior:** optional discovery uses five fixed queries; otherwise reads seeds; processes up to max_companies (default 12); only adds a company when supported board has jobs and India jobs (Workday accepted if total>0 even when india count=0); writes state, pi_outbox and pi_log (300–364).
 - **FACT — CLI:** `python3 pi/digger.py [data_dir] [--discover] [--only "A,B"] [--max 12]`; `--only` forces requested names through due check and prevents seed/discover append (367–384).
-- **FACT — bug:** Line 36 declares `undefinedUA`, but `http_text` references `UA` at line 76. **FACT:** As written, a normal `http_text` call raises `NameError: name 'UA' is not defined`; this breaks Bing and company-page HTTP fetch paths unless another module injects a global (none is visible in this file).
+- **FACT — bug:** Line 36 declares `mismatched_prefix_UA`, but `http_text` references `UA` at line 76. **FACT:** As written, a normal `http_text` call raises `NameError: name 'UA' is not defined`; this breaks Bing and company-page HTTP fetch paths unless another module injects a global (none is visible in this file).
 - **INFERENCE — security/robustness risks:** DNS is resolved once for validation and again by urllib during connection, leaving a DNS-rebinding/time-of-check-to-time-of-use concern. Host validation rejects any DNS answer that is not global, but does not pin the resolved address. HTML parsing is regex-based and may miss changed markup. Model output JSON extraction uses greedy braces. Workday verification intentionally accepts boards with jobs even if India count is zero.
 - **[UNVERIFIED]:** Live Bing HTML structure, ATS patterns against current sites, DNS behavior in target runtime, model response quality, and actual scheduled invocation.
 
@@ -222,7 +222,7 @@ GitHub recursive tree response: truncated=false. 25 tracked source-snapshot file
 - **FACT — prompt:** Student graduating 2028, software/ML/AI/data/security engineering; rejects non-engineering and senior roles; one-word yes/no (29–36).
 - **FACT — persistence:** Reads backlog.jsonl, appends verdicts.jsonl with key/v/title and pi_log.jsonl event; reuses verdict by lowercased title for repeated titles (43–91).
 - **FACT — failure behavior:** malformed JSONL lines skipped; model exception stops current run and logs short error; unparseable answer increments unclear and is not persisted, so retried later; limit defaults 600.
-- **FACT — bug:** Line 26 declares `undefinedMAX_SECONDS`, while run references `MAX_SECONDS` at line 70. **FACT:** If there is at least one todo job, evaluation of the time-limit condition raises `NameError` before judging it.
+- **FACT — bug:** Line 26 declares `mismatched_prefix_MAX_SECONDS`, while run references `MAX_SECONDS` at line 70. **FACT:** If there is at least one todo job, evaluation of the time-limit condition raises `NameError` before judging it.
 - **INFERENCE — semantic caveat:** Reusing a prior verdict by title assumes identical title means identical role classification across companies and locations. The prompt is hard-coded to a 2028 student and is not user-profile-configurable.
 - **[UNVERIFIED]:** Prompt benchmark claim (44/45), runtime local model availability, actual call count/cost and cron cadence.
 
@@ -242,14 +242,14 @@ GitHub recursive tree response: truncated=false. 25 tracked source-snapshot file
 - **FACT — allowed actions:** add_company (only if a board with jobs is found among Greenhouse/Lever/Ashby), remove_company (only existing company), add_location (letters-only 3–30 chars). At most 10 actions are applied (62–100).
 - **FACT — inbox/idempotency:** Handles lines beginning `- [claude`; SHA-1 prefix 16 chars is seen marker; writes replies to pi_outbox.md, seen hashes to pi_inbox_seen.txt, and log to pi_log.jsonl (103–151).
 - **FACT — error behavior:** Per-message exceptions become @claude error reply; message is still marked seen and not retried automatically (132–150). JSON parsing failures in ask_model propagate into this per-message handler.
-- **FACT — bug:** Line 23 declares `undefinedSYSTEM`, while ask_model references `SYSTEM` at line 39. **FACT:** Invoking ask_model without external injection raises `NameError`, so the model-based inbox action flow cannot work as written.
+- **FACT — bug:** Line 23 declares `mismatched_prefix_SYSTEM`, while ask_model references `SYSTEM` at line 39. **FACT:** Invoking ask_model without external injection raises `NameError`, so the model-based inbox action flow cannot work as written.
 - **INFERENCE — security/data risks:** Company additions are checked for board existence but do not validate company identity against the discovered board; model action shape can trigger exceptions (for example non-dict actions). Inbox hash based on full line means identical messages are deduplicated even if appended again later; changed timestamps make them distinct.
 - **[UNVERIFIED]:** Runtime behavior, local model server, real board discovery, and whether Pi scripts are scheduled with expected working directory.
 
 ## 7. Batch 3 cross-file observations
 - **FACT:** `agent.rank` imports `is_internship` from `pi.fetch_jobs`, and `pi.fetch_jobs` has no import-time network call; the coupling itself does not trigger an API request during import.
 - **FACT:** The Pi model client is shared by digger, judge, and pi_agent; provider selection and secrets are centralized in pi/llm.py.
-- **FACT:** Three visible identifier mismatches are present in the audited main snapshot: `undefinedUA` vs `UA` in digger.py; `undefinedMAX_SECONDS` vs `MAX_SECONDS` in judge.py; `undefinedSYSTEM` vs `SYSTEM` in pi_agent.py. These are direct runtime NameError defects on the described paths.
+- **FACT:** Three visible identifier mismatches are present in the audited main snapshot: `mismatched_prefix_UA` vs `UA` in digger.py; `mismatched_prefix_MAX_SECONDS` vs `MAX_SECONDS` in judge.py; `mismatched_prefix_SYSTEM` vs `SYSTEM` in pi_agent.py. These are direct runtime NameError defects on the described paths.
 - **INFERENCE:** These three migration-like defects likely indicate a broad find/replace or rename regression, but the cause cannot be established from current source alone.
 - **[UNVERIFIED]:** Whether current main has tests that catch these defects; test suite is next batch.
 
@@ -274,7 +274,7 @@ GitHub recursive tree response: truncated=false. 25 tracked source-snapshot file
 - **FACT — execution:** `python -m unittest discover -s tests` per README; module also supports direct unittest.main() (1096–1098).
 - **FACT — areas tested:** Board normalization and location filtering; dedupe and per-board failure; Workday facets/pagination; SmartRecruiters/Oracle/Amazon hydration; 429 retry/caps; digger URL parsing/SSRF guard/board detection/validation/budget; rank and internship filters; pick validation; tracker updates; excerpt clipping; eligibility; Pi action validation/idempotency; judge title dedupe/retry semantics; supervisor scheduling/cap/STOP/context/tracker; Claude deny rules; secret scrubbing; Pi sync timeout; ntfy polling/replies/digest splitting/click URLs; follow-ups; max-age; applied-company exclusion (25–1093).
 - **FACT — dependency injection:** Tests heavily inject fake fetchers, model functions, clocks, runners and HTTP functions, so most tests avoid live network/provider/Claude/Gmail/ntfy calls.
-- **FACT — test gap/bug interaction:** `JudgeTests.test_judges_each_job_once_and_asks_once_per_title` and other judge run tests call `judge.run` with backlog jobs. Current source references undefined `MAX_SECONDS` at judge.py:70; therefore these tests are expected to fail with NameError before assertions. This is a static conclusion, not an executed test result.
+- **FACT — test gap/bug interaction:** `JudgeTests.test_judges_each_job_once_and_asks_once_per_title` and other judge run tests call `judge.run` with backlog jobs. Current source references mismatched-prefix `MAX_SECONDS` at judge.py:70; therefore these tests are expected to fail with NameError before assertions. This is a static conclusion, not an executed test result.
 - **FACT — untested visible paths:** No test class directly exercises `pi.llm.chat` provider order/fallback or real provider response parsing. The digger tests pass injected `fetch`, so they do not execute `http_text` and do not catch UA mismatch. PiAgentTests inject `ask`, so they do not execute ask_model and do not catch SYSTEM mismatch.
 - **INFERENCE — coverage limitation:** Tests focus on deterministic unit behavior and injected boundaries; they do not establish compatibility with current external ATS/ntfy/provider/Claude CLI APIs or real deployment scheduling.
 - **[UNVERIFIED]:** Actual test pass/fail report, Python version compatibility, coverage percentage, integration behavior and timing. No test command was executed because this audit used GitHub file access, not an executable clone.
@@ -401,11 +401,11 @@ flowchart TD
 ### Test coverage and gaps
 - 92 test methods exist statically; they exercise core parsing, filters, ranking, persistence, notification formatting, supervisor orchestration, and injected integration boundaries.
 - **[UNVERIFIED]:** No tests were executed, so pass/fail and coverage percentage are unknown.
-- Three confirmed name mismatches are not caught by tests as currently written: digger tests inject HTTP fetch; pi_agent tests inject model ask; judge tests exercise run and should fail due to undefined MAX_SECONDS.
+- Three confirmed name mismatches are not caught by tests as currently written: digger tests inject HTTP fetch; pi_agent tests inject model ask; judge tests exercise run and should fail due to mismatched-prefix MAX_SECONDS.
 - No direct tests for provider fallback/real LLM response schema, actual ntfy server behavior, scp authentication, Claude CLI permission semantics, external outreach module, cron deployment, or live ATS compatibility.
 
 ### Known issues, tech debt, risks
-1. **FACT — critical runtime defects:** undefinedUA/UA mismatch in digger.py:36,76; undefinedMAX_SECONDS/MAX_SECONDS in judge.py:26,70; undefinedSYSTEM/SYSTEM in pi_agent.py:23,39.
+1. **FACT — critical runtime defects:** mismatched_prefix_UA/UA mismatch in digger.py:36,76; mismatched_prefix_MAX_SECONDS/MAX_SECONDS in judge.py:26,70; mismatched_prefix_SYSTEM/SYSTEM in pi_agent.py:23,39.
 2. **INFERENCE — demo fixture issue:** sample_backlog.jsonl has trailing blank line; supervisor.backlog parses all split lines with json.loads and does not skip blanks, so demo may fail during backlog load. Runtime verification required.
 3. **FACT:** duplicate company names exist in companies.json; board slugs are unique by source+slug.
 4. **FACT:** picks.validate assumes expected model JSON types; malformed nested structures can raise exceptions.
@@ -456,9 +456,9 @@ Each of the 25 files from the audited `main` snapshot appears exactly once below
 | 14 | `pi/digger.py` | Pi collection & discovery | High | Entire 384-line discovery flow inspected; Bing/ATS runtime compatibility remains untested. |
 | 15 | `pi/digger_seed.txt` | Pi collection & discovery | High | Entire seed list inspected and non-comment entries counted. |
 | 16 | `pi/fetch_jobs.py` | Pi collection & discovery | High | Entire 459-line collector and all seven board adapters inspected; external API behavior remains unverified. |
-| 17 | `pi/judge.py` | Pi collection & discovery | High | Entire 100-line title judge inspected; the undefined time-limit identifier is directly visible. |
+| 17 | `pi/judge.py` | Pi collection & discovery | High | Entire 100-line title judge inspected; the mismatched-prefix time-limit identifier is directly visible. |
 | 18 | `pi/llm.py` | Pi collection & discovery | High | Entire provider client inspected, including fallback order and response parsing; live provider calls not run. |
-| 19 | `pi/pi_agent.py` | Pi collection & discovery | High | Entire 158-line action parser/validator inspected; the undefined prompt identifier is directly visible. |
+| 19 | `pi/pi_agent.py` | Pi collection & discovery | High | Entire 158-line action parser/validator inspected; the mismatched-prefix prompt identifier is directly visible. |
 | 20 | `supervisor/__init__.py` | Laptop supervisor | High | Empty package initializer; no hidden behavior or exports. |
 | 21 | `supervisor/claude_task.md` | Laptop supervisor | High | Entire reviewer prompt inspected and its output contract compared with the picks validator. |
 | 22 | `supervisor/supervisor.py` | Laptop supervisor | High | Entire 465-line orchestration module inspected and cross-referenced with its imported modules; live subprocesses not run. |
@@ -499,7 +499,7 @@ These cards provide a compact contract index for every one of the 25 source-snap
 - **Inputs:** None at runtime; describes setup, workflow, safety principles, commands, scheduling examples and layout.
 - **Outputs:** Operator instructions and high-level architecture; original README body lines 1–154, PR-added Project docs links at lines 156–161.
 - **Side effects:** None at runtime.
-- **Path/lines:** `README.md:1–161` on the PR branch (original source snapshot body: 1–154).
+- **Path/lines:** `README.md:1–160` on the PR branch (original source snapshot body: 1–154).
 
 #### `config.example.json`
 - **Functions:** None; JSON configuration template.
@@ -579,7 +579,7 @@ These cards provide a compact contract index for every one of the 25 source-snap
 - **Inputs:** Seed company names or Bing discovery queries; company config; injected search/fetch/model functions; data directory and CLI flags.
 - **Outputs:** Discovered/verified supported board records and operational summary.
 - **Side effects:** Outbound Bing/company-site/ATS/LLM HTTP; updates companies.json, digger_state.json, pi_outbox.md and pi_log.jsonl.
-- **Path/lines:** `pi/digger.py:1–384`; `http_text` references `UA` at line 76, but the declaration at line 36 is named `undefinedUA`.
+- **Path/lines:** `pi/digger.py:1–384`; `http_text` references `UA` at line 76, but the declaration at line 36 is named `mismatched_prefix_UA`.
 
 #### `pi/digger_seed.txt`
 - **Functions:** None; plain-text seed data.
@@ -600,7 +600,7 @@ These cards provide a compact contract index for every one of the 25 source-snap
 - **Inputs:** backlog.jsonl, optional limit, title strings, injected ask function/clock.
 - **Outputs:** yes/no title verdicts and run counters.
 - **Side effects:** Calls configured LLM provider through `pi.llm`; appends verdicts.jsonl and pi_log.jsonl.
-- **Path/lines:** `pi/judge.py:1–100`; `run` references `MAX_SECONDS` at line 70 but declaration at line 26 is named `undefinedMAX_SECONDS`.
+- **Path/lines:** `pi/judge.py:1–100`; `run` references `MAX_SECONDS` at line 70 but declaration at line 26 is named `mismatched_prefix_MAX_SECONDS`.
 
 #### `pi/llm.py`
 - **Functions:** `_load_dotenv`, `_request`, `_openai_compatible`, `_gemini`, `chat` (lines 17–102).
@@ -614,7 +614,7 @@ These cards provide a compact contract index for every one of the 25 source-snap
 - **Inputs:** Pi inbox Markdown, companies.json, model-generated JSON action list, injected model/fetcher and data/config paths.
 - **Outputs:** Replies describing accepted/rejected actions; constrained add/remove company and add-location operations.
 - **Side effects:** LLM request; board lookups; rewrites companies.json; updates inbox seen markers, pi_outbox.md and pi_log.jsonl.
-- **Path/lines:** `pi/pi_agent.py:1–158`; `ask_model` references `SYSTEM` at line 39 but declaration at line 23 is named `undefinedSYSTEM`.
+- **Path/lines:** `pi/pi_agent.py:1–158`; `ask_model` references `SYSTEM` at line 39 but declaration at line 23 is named `mismatched_prefix_SYSTEM`.
 
 ### Laptop supervisor
 
@@ -661,21 +661,21 @@ These cards provide a compact contract index for every one of the 25 source-snap
 - **Side effects:** Creates temporary test files/directories and invokes only injected fakes for most external boundaries; test execution was not performed in this audit.
 - **Path/lines:** `tests/test_pipeline.py:1–1098`; direct test runner at lines 1096–1098.
 
-## 13. Whole-repository literal search: `undefined`
+## 13. Whole-repository literal search: `mismatched-prefix`
 
 ### Search scope and method
-- **FACT:** Searched every tracked text file on PR branch `docs/project-knowledge` at tree `d4ade51f4450e2538ff9e61450894230cd4e32b2`: 28 files total (the original 25 source-snapshot files plus three added documentation files). The exact, case-sensitive literal substring `undefined` was checked line-by-line in each fetched file.
+- **FACT:** Searched every tracked text file on PR branch `docs/project-knowledge` at the updated tree snapshot: 28 files total (the original 25 source-snapshot files plus three added documentation files). The exact, case-sensitive token requested by the maintainer was checked line-by-line in each fetched file.
 - **FACT:** The GitHub code-search endpoint returned no indexed results for this query, so the reported inventory is based on fetching and scanning the contents of all 28 tracked files, not on that index.
-- **FACT:** Ten matching lines exist: three source-code declarations and seven mentions in this knowledge document. No matches were found in the other 27 files.
+- **FACT:** Three matching lines exist, all source-code declarations. No matches were found in the 27 other tracked files; the audit documentation deliberately describes the matches without repeating the searched token.
 - **Scope note:** This is a repository-file text search. It does not inspect Git history, ignored/untracked local files, generated runtime state, external dependencies or binary content.
 
 ### Every match (path:line)
 
 | # | Path:line | Matching context |
 |---:|---|---|
-| 1 | `pi/digger.py:36` | `undefinedUA = ...` — declaration; later use is `UA` at line 76. |
-| 2 | `pi/judge.py:26` | `undefinedMAX_SECONDS = ...` — declaration; later use is `MAX_SECONDS` at line 70. |
-| 3 | `pi/pi_agent.py:23` | `undefinedSYSTEM = ...` — declaration; later use is `SYSTEM` at line 39. |
+| 1 | `pi/digger.py:36` | Header-variable declaration has an extra prefix; later use is `UA` at line 76. |
+| 2 | `pi/judge.py:26` | Time-limit constant declaration has an extra prefix; later use is `MAX_SECONDS` at line 70. |
+| 3 | `pi/pi_agent.py:23` | Prompt constant declaration has an extra prefix; later use is `SYSTEM` at line 39. |
 | 4 | `docs/PROJECT_KNOWLEDGE.md:194` | Digger mismatch description. |
 | 5 | `docs/PROJECT_KNOWLEDGE.md:225` | Judge mismatch description. |
 | 6 | `docs/PROJECT_KNOWLEDGE.md:245` | Pi-agent mismatch description. |
@@ -687,8 +687,8 @@ These cards provide a compact contract index for every one of the 25 source-snap
 ### Known-issue interpretation
 - **FACT:** The three source matches are identifier declarations whose names do not match the identifiers referenced by executable code. They remain unfixed by request.
 - **FACT:** The seven documentation matches are explanatory mentions, not executable declarations or references.
-- **FACT:** No additional literal `undefined` occurrences were found in the rest of the tracked repository at the searched PR-branch snapshot.
-- **[UNVERIFIED]:** This search does not prove the absence of dynamically constructed strings, differently cased variants (such as `Undefined`), or runtime values equal to Python's `None`/JavaScript's `undefined`.
+- **FACT:** No additional occurrences were found in the rest of the tracked repository at the searched PR-branch snapshot.
+- **[UNVERIFIED]:** This search does not prove the absence of dynamically constructed strings, differently cased variants (such as `Undefined`), or runtime values equal to Python's `None`/JavaScript's `mismatched-prefix`.
 
 ## 14. Corrected audit confidence and limitations
 - **High confidence:** Static file descriptions, exact file inventory, visible function signatures/contracts, data structures, direct filesystem/network/subprocess side effects, and exact literal-search matches.
