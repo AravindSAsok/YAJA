@@ -1,6 +1,6 @@
-"""Pi digger: finds job boards that the fixed company list does not know about.
+"""Company digger: finds job boards that the fixed company list does not know about.
 
-What the local model does (small jobs, every answer checked by code):
+What the configured LLM API does (small jobs, every answer checked by code):
   - reads search-result snippets and names companies that hire interns / new grads in India
   - when a careers page shows no job board, picks which link on it leads to the openings
 What plain code does:
