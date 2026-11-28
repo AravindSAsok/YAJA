@@ -21,20 +21,20 @@ GitHub recursive tree response: truncated=false. 25 tracked files, no binary/ima
 | 11 | config.example.json | READ | 1 |
 | 12 | demo/sample_backlog.jsonl | TODO | 3 |
 | 13 | demo/sample_resume.md | TODO | 3 |
-| 14 | pi/companies.json | TODO | 3 |
-| 15 | pi/digger.py | TODO | 3 |
-| 16 | pi/digger_seed.txt | TODO | 3 |
-| 17 | pi/fetch_jobs.py | TODO | 3 |
-| 18 | pi/judge.py | TODO | 3 |
-| 19 | pi/llm.py | TODO | 3 |
-| 20 | pi/pi_agent.py | TODO | 3 |
+| 14 | pi/companies.json | READ | 3 |
+| 15 | pi/digger.py | READ | 3 |
+| 16 | pi/digger_seed.txt | READ | 3 |
+| 17 | pi/fetch_jobs.py | READ | 3 |
+| 18 | pi/judge.py | READ | 3 |
+| 19 | pi/llm.py | READ | 3 |
+| 20 | pi/pi_agent.py | READ | 3 |
 | 21 | run_supervisor.cmd | READ | 1 |
 | 22 | supervisor/__init__.py | READ | 1 |
 | 23 | supervisor/claude_task.md | READ | 1 |
 | 24 | supervisor/supervisor.py | READ | 1 |
 | 25 | tests/test_pipeline.py | TODO | 4 |
 
-**Batch plan:** Batch 1 (10 files: config, entrypoint, supervisor prompt, package initializers, first core utilities) complete. Batch 2 (5 files: README and remaining agent modules) complete. Batch 3: Pi modules and data/seed files (8 files). Batch 4: demo fixtures and test suite (3 files), then synthesis. This order keeps config/entrypoints ahead of core, Pi data, and tests.
+**Batch plan:** Batch 1 (10 files: config, entrypoint, supervisor prompt, package initializers, first core utilities) complete. Batch 2 (5 files: README and remaining agent modules) complete. Batch 3 (7 Pi-side modules/data files) complete. Batch 4: demo fixtures and test suite (3 files), then synthesis. This order keeps config/entrypoints ahead of core, Pi data, and tests.
 
 ## 2. Batch 1 findings
 
@@ -168,3 +168,88 @@ GitHub recursive tree response: truncated=false. 25 tracked files, no binary/ima
 - **FACT:** Supervisor's ranking call uses agent.rank.shortlist; rank in turn calls eligibility, tracker, and Pi collector's is_internship predicate.
 - **INFERENCE:** A change to internship detection in Pi collector can change supervisor shortlist behavior even without editing agent/rank.py.
 - **[UNVERIFIED]:** Full end-to-end schema agreement among Claude prompt, picks validator, tracker rows, collector job records, and tests remains pending.
+
+
+## 6. Batch 3 findings — Pi collector, discovery, judge, model client
+
+### pi/companies.json (1,425 lines)
+- **FACT:** Valid JSON configuration with top-level `location_words` (12 entries) and `companies` (280 entries). Every company record contains `name`, `source`, `slug`.
+- **FACT:** Supported source distribution: 77 Greenhouse, 21 Lever, 37 Ashby, 132 Workday, 9 SmartRecruiters, 3 Oracle, 1 Amazon.
+- **FACT:** Five company names are duplicated: KLA, marvell, visa, equifax, paloaltonetworks. There are no duplicate (source, slug) pairs (case-insensitive) in this file.
+- **FACT:** Location words are India, Bengaluru, Bangalore, Mumbai, Pune, Delhi, Gurgaon, Gurugram, Hyderabad, Noida, Chennai, remote.
+- **FACT:** Used by `pi/fetch_jobs.py` as collector config and by `pi/digger.py` / `pi/pi_agent.py` as mutable company/location configuration.
+- **INFERENCE:** Duplicate company names with distinct slugs may be deliberate for multiple boards/tenants; names alone are not unique identifiers. The duplicate names have distinct source/slug entries in this dataset.
+- **[UNVERIFIED]:** Live validity of board slugs, company identities, board availability, and whether every configured source is currently reachable. No live API calls were made during this code audit.
+
+### pi/digger.py (384 lines)
+- **FACT — purpose:** Discovers companies and supported public job boards missing from fixed company config. Uses Bing HTML search snippets, visits company-owned pages, detects supported ATS board URLs, validates boards by fetching postings and checking India jobs, then appends accepted boards to companies.json (docstring 1–15; main flow 229–364).
+- **FACT — API:** `public_url(url)`, `http_text(url,limit=1_500_000)`, `_strip(s)`, `unbing(link)`, `bing_search(query,fetch=http_text)`, `detect_boards(text)`, `job_links(text,base,keyword=True)`, `ask_json(system,user,max_tokens=300)`, `model_pick_links(ask,company,links)`, `model_company_names(ask,results)`, `own_site_results(company,results)`, `verify_board(source,slug,fetch=fetch_jobs.fetch)`, `registrable(host)`, `candidate_pages(company,own)`, `find_boards(company,search,fetch,ask,max_fetches=8)`, `load_json(path,default)`, `save_json(path,data)`, class `Budget`, `due(state,name,now)`, `run(...)`, `main()`.
+- **FACT — dependencies:** Standard library argparse, base64, html, ipaddress, json, re, socket, sys, time, urllib.parse/request, datetime/timedelta/timezone, pathlib. Internal imports `fetch_jobs` and `llm` after adding Pi directory to sys.path (17–34).
+- **FACT — external services:** Bing HTML search at bing.com; company websites; ATS APIs via fetch_jobs; configured LLM providers via llm.chat. No API key is needed for Bing in this implementation (98–110, 157–160).
+- **FACT — safe URL handling:** `public_url` permits only HTTP(S) hostnames resolving exclusively to global IP addresses; custom redirect handler revalidates redirect destination; `http_text` checks before request and uses 25-second timeout (54–79).
+- **FACT — board discovery:** Recognizes Greenhouse, Lever, Ashby, SmartRecruiters URL patterns and Workday tenant/site URLs (114–139). Searches same-site career links, can ask model to choose up to two links, and verifies board with job count and India-location count (142–207).
+- **FACT — state/config:** Reads companies.json and digger_state.json; stores company check timestamps/status/detail and daily search count; atomic-ish JSON save via temp file then replace (265–297). Search budget 40/day, spaced 4 seconds; recheck intervals: added 365 days, none 21 days, error 3 days (36–39, 278–297).
+- **FACT — run behavior:** optional discovery uses five fixed queries; otherwise reads seeds; processes up to max_companies (default 12); only adds a company when supported board has jobs and India jobs (Workday accepted if total>0 even when india count=0); writes state, pi_outbox and pi_log (300–364).
+- **FACT — CLI:** `python3 pi/digger.py [data_dir] [--discover] [--only "A,B"] [--max 12]`; `--only` forces requested names through due check and prevents seed/discover append (367–384).
+- **FACT — bug:** Line 36 declares `undefinedUA`, but `http_text` references `UA` at line 76. **FACT:** As written, a normal `http_text` call raises `NameError: name 'UA' is not defined`; this breaks Bing and company-page HTTP fetch paths unless another module injects a global (none is visible in this file).
+- **INFERENCE — security/robustness risks:** DNS is resolved once for validation and again by urllib during connection, leaving a DNS-rebinding/time-of-check-to-time-of-use concern. Host validation rejects any DNS answer that is not global, but does not pin the resolved address. HTML parsing is regex-based and may miss changed markup. Model output JSON extraction uses greedy braces. Workday verification intentionally accepts boards with jobs even if India count is zero.
+- **[UNVERIFIED]:** Live Bing HTML structure, ATS patterns against current sites, DNS behavior in target runtime, model response quality, and actual scheduled invocation.
+
+### pi/digger_seed.txt (49 lines)
+- **FACT:** Plain-text seed list with 46 company names (comments/blank lines excluded), including Indian employers and global technology/engineering companies; passed to digger run when no `--only` override is used.
+- **FACT:** File says digger checks a company's own careers page for supported Greenhouse, Lever, Ashby, Workday, or SmartRecruiters board and only adds it when India jobs exist (lines 1–2).
+- **FACT:** No code, environment variables, external APIs, or secrets.
+- **[UNVERIFIED]:** Whether every seed still has a live company-owned careers site or matching ATS board.
+
+### pi/fetch_jobs.py (459 lines)
+- **FACT — purpose:** Standard-library job collector for Greenhouse, Lever, Ashby, Workday, SmartRecruiters, Oracle Recruiting, and Amazon public careers search. Normalizes results into a common job record and appends new records to JSONL backlog (docstring 1–14).
+- **FACT — API:** `_get(url)`, `_post(url,payload)`, `_plain(text,limit)`, `_iso_ms(ms)`, `_lever_text(raw)`, `normalize(source,company,raw)`, `is_internship(job)`, `worth_reading(title)`, `_find_facet(nodes,wanted,param=None)`, `_india_places(nodes,param=None,found=None)`, `workday_jobs(...)`, `smartrecruiters_jobs(...)`, `oracle_jobs(...)`, `_oracle_text(d)`, `_amazon_date(text)`, `amazon_jobs(...)`, `hydrate(job,getter=_get)`, `fetch(source,company)`, `location_ok(loc,words)`, `load_keys(path)`, `run(cfg,data_dir,...)`, `fetcher_for(cfg)`, `main()`.
+- **FACT — dependencies:** Python standard library html, json, re, sys, time, urllib.error/request, datetime/timezone, pathlib.Path. No third-party imports, no env vars, no database.
+- **FACT — board APIs:** Greenhouse boards API; Lever postings API; Ashby posting API; Workday CXS jobs and detail endpoints; SmartRecruiters postings/detail endpoints; Oracle Recruiting REST endpoints; Amazon jobs search JSON endpoint (161–355, 287–313, 338–355).
+- **FACT — common normalized fields:** key, company, title, location, url, posted, updated, description. List-only boards add detail_url/detail_kind until hydrated; optional level, posted_note; run adds company_name and fetched timestamp (70–95, 193–207, 211–232, 257–263, 303–309, 316–335, 415–417).
+- **FACT — filtering:** `is_internship` trusts title, explicit level="internship", or description prefix "Job type: intern"; it does not count incidental mentions (112–117). Large boards skip senior titles and mostly request descriptions for tech titles; internship title can pass unless clearly another field (101–125). SmartRecruiters skips selected seniority IDs (128–132, 211–232).
+- **FACT — Workday behavior:** Searches intern/graduate/new grad/entry level, paginates up to 10 pages per query, discovers India facet or India place IDs, then creates detail URL records; default detail caps 30 and 11-second delay (99–100, 128–130, 161–208).
+- **FACT — persistence/rate handling:** Backlog JSONL append-only and de-duplicated by key loaded from existing file; per-board detail caps; one retry after 429 with 65-second wait, then blocks that board for remainder of run; errors on one company don't stop other companies (378–436).
+- **FACT — location behavior:** accepts if any configured non-remote location word appears in location; otherwise accepts only exact global remote labels; remote explicitly tied to a non-India country is excluded (358–367).
+- **FACT — CLI/config:** `python3 pi/fetch_jobs.py [data_dir]`; loads companies.json from Pi module directory; config also supports `internships_only` and `detail_caps` (378–459).
+- **INFERENCE — risks:** Existing malformed JSONL line causes load_keys to raise and abort the run before per-company handling. Description request budget is consumed only after successful hydration. `location_ok` uses substring matching for city words and can accept accidental matches. Backlog append is not atomic across the whole batch; interrupted write may leave a partial final line (readers generally handle malformed lines differently).
+- **[UNVERIFIED]:** Current public API schemas, board rate limits, actual completeness/accuracy of job fields, and integration tests.
+
+### pi/judge.py (100 lines)
+- **FACT — purpose:** Local LLM title-only first filter; explicit "no" is used to drop a role; unclear/model failure leaves it for later retry (docstring 1–13).
+- **FACT — API:** `ask_model(title)`, `read_jsonl(path)`, `parse(answer)`, `run(data_dir,ask=ask_model,limit=600,clock=time.monotonic,now=None)`, CLI `python3 pi/judge.py [data_dir] [--limit 600]`.
+- **FACT — dependencies:** Standard library argparse, json, sys, time, urllib.request (urllib.request is not referenced later in the file), datetime/timezone, pathlib; imports sibling `llm`.
+- **FACT — prompt:** Student graduating 2028, software/ML/AI/data/security engineering; rejects non-engineering and senior roles; one-word yes/no (29–36).
+- **FACT — persistence:** Reads backlog.jsonl, appends verdicts.jsonl with key/v/title and pi_log.jsonl event; reuses verdict by lowercased title for repeated titles (43–91).
+- **FACT — failure behavior:** malformed JSONL lines skipped; model exception stops current run and logs short error; unparseable answer increments unclear and is not persisted, so retried later; limit defaults 600.
+- **FACT — bug:** Line 26 declares `undefinedMAX_SECONDS`, while run references `MAX_SECONDS` at line 70. **FACT:** If there is at least one todo job, evaluation of the time-limit condition raises `NameError` before judging it.
+- **INFERENCE — semantic caveat:** Reusing a prior verdict by title assumes identical title means identical role classification across companies and locations. The prompt is hard-coded to a 2028 student and is not user-profile-configurable.
+- **[UNVERIFIED]:** Prompt benchmark claim (44/45), runtime local model availability, actual call count/cost and cron cadence.
+
+### pi/llm.py (102 lines)
+- **FACT — purpose:** Standard-library multi-provider LLM HTTP client with sequential fallback (docstring 1–4).
+- **FACT — API:** `_load_dotenv()`, `_request(url,payload,headers=None,timeout=90)`, `_openai_compatible(provider,system,user,max_tokens,timeout)`, `_gemini(system,user,max_tokens,timeout)`, `chat(system,user,max_tokens=300,timeout=90)`.
+- **FACT — env vars:** `LLM_PROVIDERS`; `GEMINI_API_KEY`, `GEMINI_MODEL`; `GROQ_API_KEY`, `GROQ_MODEL`; `OPENROUTER_API_KEY`, `OPENROUTER_MODEL`, `OPENROUTER_SITE`, `OPENROUTER_APP_NAME`. Loads root .env only when key is not already present in process environment (17–29, 43–77, 80–101).
+- **FACT — external APIs:** Google Gemini generateContent endpoint; Groq OpenAI-compatible chat completions; OpenRouter chat completions. Defaults: Gemini gemini-2.5-flash; Groq llama-3.3-70b-versatile; OpenRouter meta-llama/llama-3.3-70b-instruct. Provider order defaults gemini,groq,openrouter (43–77, 80–90).
+- **FACT — error handling:** HTTPError response body limited to 2000 bytes and wrapped in RuntimeError; any provider exception or empty response is recorded and next provider tried; raises RuntimeError if all fail (32–40, 80–102).
+- **INFERENCE — risks:** Provider exception strings may include response details and are included in final aggregate exception; callers may log these. Gemini response parsing assumes candidates/content/parts structure and can raise KeyError/IndexError. .env parser is intentionally minimal and does not support export syntax, interpolation, or inline comments.
+- **[UNVERIFIED]:** Provider model availability, quotas, endpoint compatibility and actual response schemas at runtime.
+
+### pi/pi_agent.py (158 lines)
+- **FACT — purpose:** Processes Claude-authored Pi inbox lines with an LLM-produced constrained JSON action list; code validates actions before modifying companies.json (docstring 1–9).
+- **FACT — API:** `ask_model(message)`, `slug_candidates(name)`, `find_board(name,fetcher=fetch_jobs.fetch)`, `apply(actions,cfg,fetcher=fetch_jobs.fetch)`, `unanswered(message,actions)`, `new_messages(inbox,seen_file)`, `run(data_dir,cfg_path,ask=ask_model,fetcher=fetch_jobs.fetch,now=None)`, CLI `python3 pi/pi_agent.py [data_dir]`.
+- **FACT — dependencies:** Standard library hashlib, json, re, sys, urllib.request (urllib.request appears unused), datetime/timezone, pathlib; sibling fetch_jobs and llm.
+- **FACT — allowed actions:** add_company (only if a board with jobs is found among Greenhouse/Lever/Ashby), remove_company (only existing company), add_location (letters-only 3–30 chars). At most 10 actions are applied (62–100).
+- **FACT — inbox/idempotency:** Handles lines beginning `- [claude`; SHA-1 prefix 16 chars is seen marker; writes replies to pi_outbox.md, seen hashes to pi_inbox_seen.txt, and log to pi_log.jsonl (103–151).
+- **FACT — error behavior:** Per-message exceptions become @claude error reply; message is still marked seen and not retried automatically (132–150). JSON parsing failures in ask_model propagate into this per-message handler.
+- **FACT — bug:** Line 23 declares `undefinedSYSTEM`, while ask_model references `SYSTEM` at line 39. **FACT:** Invoking ask_model without external injection raises `NameError`, so the model-based inbox action flow cannot work as written.
+- **INFERENCE — security/data risks:** Company additions are checked for board existence but do not validate company identity against the discovered board; model action shape can trigger exceptions (for example non-dict actions). Inbox hash based on full line means identical messages are deduplicated even if appended again later; changed timestamps make them distinct.
+- **[UNVERIFIED]:** Runtime behavior, local model server, real board discovery, and whether Pi scripts are scheduled with expected working directory.
+
+## 7. Batch 3 cross-file observations
+- **FACT:** `agent.rank` imports `is_internship` from `pi.fetch_jobs`, and `pi.fetch_jobs` has no import-time network call; the coupling itself does not trigger an API request during import.
+- **FACT:** The Pi model client is shared by digger, judge, and pi_agent; provider selection and secrets are centralized in pi/llm.py.
+- **FACT:** Three visible identifier mismatches are present in the audited main snapshot: `undefinedUA` vs `UA` in digger.py; `undefinedMAX_SECONDS` vs `MAX_SECONDS` in judge.py; `undefinedSYSTEM` vs `SYSTEM` in pi_agent.py. These are direct runtime NameError defects on the described paths.
+- **INFERENCE:** These three migration-like defects likely indicate a broad find/replace or rename regression, but the cause cannot be established from current source alone.
+- **[UNVERIFIED]:** Whether current main has tests that catch these defects; test suite is next batch.
+
