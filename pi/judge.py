@@ -23,7 +23,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import llm  # noqa: E402
-undefinedMAX_SECONDS = 20 * 60  # the rest waits for the next run
+MAX_SECONDS = 20 * 60  # the rest waits for the next run
 
 # The exact prompt that scored 44/45 on labelled titles (llm/bench.py). Re-run the benchmark if you change it.
 SYSTEM = """You screen job titles for a 3rd-year computer science student (graduating 2028) who wants
